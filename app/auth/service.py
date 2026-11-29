@@ -296,7 +296,13 @@ class AuthService:
             created_at=now,
             updated_at=now,
         )
-        self._store.save_user(user)
+        creation_error = self._store.create_user(user, single_user=self._single_user)
+        if creation_error == "email_exists":
+            raise EmailAlreadyRegisteredError()
+        if creation_error == "username_exists":
+            raise UsernameTakenError()
+        if creation_error == "registration_closed":
+            raise RegistrationClosedError()
         if auto_verify:
             user = self._maybe_bootstrap_owner(user)
             return {
