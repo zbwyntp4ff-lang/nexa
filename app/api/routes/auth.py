@@ -105,7 +105,7 @@ async def register(
     from app.auth.rate_limit import register_ip_limiter
 
     ip = request.client.host if request.client else "unknown"
-    register_ip_limiter.check(f"reg:{ip}")
+    register_ip_limiter.check(f"reg:{ip}", max_calls=get_settings().register_rate_limit_per_hour)
     result = auth.register(
         first_name=body.first_name,
         last_name=body.last_name,
