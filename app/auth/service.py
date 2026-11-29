@@ -210,10 +210,10 @@ class AuthService:
         return None
 
     def _maybe_bootstrap_owner(self, user: UserRecord) -> UserRecord:
-        """First verified account becomes owner when no owners exist yet.
+        """Promote only an allow-listed account, or bootstrap the first owner locally.
 
-        Public/main builds can set AUTH_BOOTSTRAP_FIRST_OWNER=false and/or
-        AUTH_OWNER_EMAILS so only your accounts keep the Developer button.
+        Public/cloud deployments should disable bootstrap and configure
+        AUTH_OWNER_EMAILS so an arbitrary first registrant cannot become owner.
         """
         # An explicit owner allow-list takes precedence over first-user
         # bootstrap and must work even when bootstrap is disabled in production.
