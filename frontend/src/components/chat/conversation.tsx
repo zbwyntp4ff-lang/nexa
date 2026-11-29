@@ -25,9 +25,11 @@ export function Conversation({
   const retryRef = React.useRef(onRetry);
   const editRef = React.useRef(onEdit);
   const stopRef = React.useRef(onStop);
-  retryRef.current = onRetry;
-  editRef.current = onEdit;
-  stopRef.current = onStop;
+  React.useLayoutEffect(() => {
+    retryRef.current = onRetry;
+    editRef.current = onEdit;
+    stopRef.current = onStop;
+  }, [onRetry, onEdit, onStop]);
 
   const lastMessage = messages[messages.length - 1];
   const lastMessageContent = lastMessage?.content;
