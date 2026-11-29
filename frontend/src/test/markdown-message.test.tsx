@@ -14,12 +14,12 @@ describe("MarkdownMessage", () => {
     expect(codeElement?.querySelector(".hljs-keyword, .hljs-title, .hljs-title.function_")).toBeTruthy();
   });
   it("copies the content of the selected code block when several are rendered", async () => {
+    const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText },
     });
-    const user = userEvent.setup();
     const content = [
       "```js",
       "const first = 1;",
