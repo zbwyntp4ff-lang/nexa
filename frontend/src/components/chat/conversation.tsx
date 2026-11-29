@@ -3,6 +3,12 @@ import * as React from "react";
 import { Message } from "./message";
 import type { ChatMessageView } from "@/lib/types";
 
+type MessageHandlers = {
+  onRetry: () => void;
+  onEdit: (newContent: string) => void;
+  onStop: () => void;
+};
+
 export function Conversation({
   messages,
   onRetry,
@@ -15,6 +21,14 @@ export function Conversation({
   onStop: () => void;
 }) {
   const bottomRef = React.useRef<HTMLDivElement | null>(null);
+  const handlersRef = React.useRef(new Map<string, MessageHandlers>());
+  const retryRef = React.useRef(onRetry);
+  const editRef = React.useRef(onEdit);
+  const stopRef = React.useRef(onStop);
+  retryRef.current = onRetry;
+  editRef.current = onEdit;
+  stopRef.current = onStop;
+
   const lastMessage = messages[messages.length - 1];
   const lastMessageContent = lastMessage?.content;
   const lastMessagePending = lastMessage?.pending;
@@ -27,6 +41,35 @@ export function Conversation({
       block: "end",
     });
   }, [messages.length, lastMessageContent, lastMessagePending]);
+
+  const messageEntries = messages.map((message, index) => {
+    let userRequest: string | undefined;
+    if (message.role === "assistant") {
+      for (let i = index - 1; i >= 0; i -= 1) {
+        if (messages[i]?.role === "user") {
+          userRequest = messages[i].content;
+          break;
+        }
+      }
+    }
+    let handlers = handlersRef.current.get(message.id);
+    if (!handlers) {
+      const messageId = message.id;
+      handlers = {
+        onRetry: () => retryRef.current(messageId),
+        onEdit: (newContent) => editRef.current(messageId, newContent),
+        onStop: () => stopRef.current(),
+      };
+      handlersRef.current.set(message.id, handlers);
+    }
+    return { message, userRequest, handlers };
+  });
+
+  const visibleIds = new Set(messages.map((message) => message.id));
+  for (const id of handlersRef.current.keys()) {
+    if (!visibleIds.has(id)) handlersRef.current.delete(id);
+  }
+
   return (
     <div
       className="mx-auto w-full max-w-3xl px-3 pb-6 sm:px-6 sm:pb-4"
@@ -34,27 +77,16 @@ export function Conversation({
       aria-live="polite"
       aria-label="Conversation"
     >
-      {messages.map((message, index) => {
-        let userRequest: string | undefined;
-        if (message.role === "assistant") {
-          for (let i = index - 1; i >= 0; i -= 1) {
-            if (messages[i]?.role === "user") {
-              userRequest = messages[i].content;
-              break;
-            }
-          }
-        }
-        return (
-          <Message
-            key={message.id}
-            message={message}
-            userRequest={userRequest}
-            onRetry={() => onRetry(message.id)}
-            onEdit={(newContent) => onEdit(message.id, newContent)}
-            onStop={onStop}
-          />
-        );
-      })}
+      {messageEntries.map(({ message, userRequest, handlers }) => (
+        <Message
+          key={message.id}
+          message={message}
+          userRequest={userRequest}
+          onRetry={handlers.onRetry}
+          onEdit={handlers.onEdit}
+          onStop={handlers.onStop}
+        />
+      ))}
       <div ref={bottomRef} />
     </div>
   );
