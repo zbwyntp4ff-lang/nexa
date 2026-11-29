@@ -8,6 +8,7 @@ from urllib.parse import quote, urlparse
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_auth_service
@@ -106,7 +107,8 @@ async def register(
 
     ip = request.client.host if request.client else "unknown"
     register_ip_limiter.check(f"reg:{ip}", max_calls=get_settings().register_rate_limit_per_hour)
-    result = auth.register(
+    result = await run_in_threadpool(
+        auth.register,
         first_name=body.first_name,
         last_name=body.last_name,
         username=body.username,
@@ -119,7 +121,8 @@ async def register(
     )
     # Single-user owner setup: activate session immediately (no email code).
     if result.get("ready"):
-        login = auth.login(
+        login = await run_in_threadpool(
+            auth.login,
             email=body.email,
             password=body.password,
             user_agent=request.headers.get("user-agent"),
