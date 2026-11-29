@@ -63,6 +63,22 @@ describe("Sidebar", () => {
     expect(screen.getByText("Talk about apples")).toBeInTheDocument();
     expect(screen.queryByText("Talk about oranges")).not.toBeInTheDocument();
   });
+  it("finds conversations by message content, not only by title", async () => {
+    const user = userEvent.setup();
+    const id = useChatStore.getState().createConversation("chat");
+    useChatStore.getState().renameConversation(id, "A different title");
+    useChatStore.getState().addMessage(id, {
+      id: "searchable-message",
+      role: "user",
+      content: "unique phrase inside the conversation",
+      createdAt: new Date().toISOString(),
+      mode: "chat",
+    });
+    render(<SidebarContent />);
+    await user.type(screen.getByLabelText("Search chat history"), "unique phrase");
+    expect(screen.getByText("A different title")).toBeInTheDocument();
+  });
+
   it("renames a conversation via the dropdown menu", async () => {
     const user = userEvent.setup();
     const id = useChatStore.getState().createConversation("chat");
