@@ -101,8 +101,6 @@ def test_auth_store_handles_100_concurrent_unique_signups(tmp_path):
 
     def create(user):
         # Model the 40-worker request pool receiving a burst of 100 signups.
-        if threading.current_thread().name.endswith("_0"):
-            pass
         barrier.wait(timeout=10)
         return store.create_user(user)
 
