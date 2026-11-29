@@ -153,7 +153,7 @@ async def verify_email(
     body: VerifyEmailRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> VerifyEmailResponse:
-    result = auth.verify_email(email=body.email, code=body.code)
+    result = await run_in_threadpool(auth.verify_email, email=body.email, code=body.code)
     return VerifyEmailResponse(user=UserPublic(**result["user"]))
 
 
@@ -162,7 +162,7 @@ async def resend_code(
     body: ResendCodeRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> ResendCodeResponse:
-    result = auth.resend_verification(email=body.email)
+    result = await run_in_threadpool(auth.resend_verification, email=body.email)
     return ResendCodeResponse(
         email=body.email,
         sent=True,
@@ -185,7 +185,8 @@ async def login(
     client_ip = request.client.host if request.client else "unknown"
     login_ip_limiter.check(f"login:ip:{client_ip}")
     login_account_limiter.check(f"login:account:{body.email.strip().lower()}")
-    result = auth.login(
+    result = await run_in_threadpool(
+        auth.login,
         email=body.email,
         password=body.password,
         user_agent=request.headers.get("user-agent"),
@@ -206,7 +207,7 @@ async def logout(
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> MessageResponse:
     token = _extract_token(request, credentials)
-    auth.logout(token)
+    await run_in_threadpool(auth.logout, token)
     _clear_session_cookie(response)
     return MessageResponse(message="Signed out.")
 
@@ -285,7 +286,7 @@ async def forgot_password(
     body: ForgotPasswordRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> MessageResponse:
-    result = auth.request_password_reset(email=body.email)
+    result = await run_in_threadpool(auth.request_password_reset, email=body.email)
     return MessageResponse(
         message="If an account exists for that email, a reset code has been sent.",
         email=body.email,
@@ -300,7 +301,8 @@ async def reset_password(
     body: ResetPasswordRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> MessageResponse:
-    auth.reset_password(
+    await run_in_threadpool(
+        auth.reset_password,
         email=body.email,
         code=body.code,
         password=body.password,
