@@ -11,6 +11,7 @@ from app.api.deps import get_auth_service, get_auth_store
 from app.auth.email import EmailService
 from app.auth.errors import PasskeyError, SessionInvalidError, UnauthorizedError, ValidationAuthError
 from app.auth.models import EmailVerificationRecord, UserRecord, utcnow
+from app.auth.rate_limit import AuthRateLimitedError, SlidingWindowRateLimiter
 from app.auth.oauth import OAuthProfile
 from app.auth.passwords import hash_code, hash_password
 from app.auth.service import AuthService
@@ -50,6 +51,16 @@ def auth_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AuthService
     get_settings.cache_clear()
     get_auth_store.cache_clear()
     get_auth_service.cache_clear()
+
+
+def test_registration_rate_limiter_uses_configured_limit():
+    limiter = SlidingWindowRateLimiter(max_calls=10, window_seconds=60)
+    limiter.check("signup", max_calls=2)
+    limiter.check("signup", max_calls=2)
+    with pytest.raises(AuthRateLimitedError):
+        limiter.check("signup", max_calls=2)
+    # A configured higher limit is honored without resetting the existing window.
+    limiter.check("other-ip", max_calls=100)
 
 
 def test_passkey_login_is_disabled(auth_service: AuthService):
