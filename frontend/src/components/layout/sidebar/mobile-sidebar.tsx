@@ -8,7 +8,7 @@ export function MobileSidebar() {
   const setOpen = useUiStore((s) => s.setMobileDrawerOpen);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent side="left" className="w-72 p-0">
+      <SheetContent side="left" className="w-[min(20rem,calc(100vw-2rem))] p-0 pb-[env(safe-area-inset-bottom)]">
         <SheetTitle className="sr-only">Sidebar</SheetTitle>
         <SidebarContent onNavigate={() => setOpen(false)} />
       </SheetContent>
