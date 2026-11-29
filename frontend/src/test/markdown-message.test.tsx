@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MarkdownMessage } from "@/components/chat/markdown-message";
 describe("MarkdownMessage", () => {
   it("renders a fenced code block as <pre><code> with highlight.js classes applied", () => {
@@ -12,6 +13,28 @@ describe("MarkdownMessage", () => {
     // rehype-highlight tokenizes keywords into spans - "def" is a keyword in Python.
     expect(codeElement?.querySelector(".hljs-keyword, .hljs-title, .hljs-title.function_")).toBeTruthy();
   });
+  it("copies the content of the selected code block when several are rendered", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    const content = [
+      "```js",
+      "const first = 1;",
+      "```",
+      "",
+      "```python",
+      "second = 2",
+      "```",
+    ].join("\n");
+    render(<MarkdownMessage content={content} />);
+    const copyButtons = screen.getAllByRole("button", { name: "Copy code" });
+    await user.click(copyButtons[1]);
+    expect(writeText).toHaveBeenCalledWith("second = 2\n");
+  });
+
   it("renders GFM tables", () => {
     const content = ["| A | B |", "| - | - |", "| 1 | 2 |"].join("\n");
     render(<MarkdownMessage content={content} />);
