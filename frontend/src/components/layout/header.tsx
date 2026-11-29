@@ -18,7 +18,7 @@ export function Header() {
   const bumpPanelMotion = useUiStore((s) => s.bumpPanelMotion);
   const setActiveView = useUiStore((s) => s.setActiveView);
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur-md">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur-md supports-[padding-top:env(safe-area-inset-top)]:pt-[env(safe-area-inset-top)]">
       <Button
         variant="ghost"
         size="icon"
