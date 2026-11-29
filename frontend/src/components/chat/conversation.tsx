@@ -23,7 +23,7 @@ export function Conversation({
   }, [messages.length, lastMessageContent, lastMessagePending]);
   return (
     <div
-      className="mx-auto w-full max-w-3xl pb-4"
+      className="mx-auto w-full max-w-3xl px-3 pb-6 sm:px-6 sm:pb-4"
       role="log"
       aria-live="polite"
       aria-label="Conversation"
