@@ -124,7 +124,7 @@ export function Composer({ mode = "chat", onSend, onStop, isSending, disabled, p
   const hasPendingAttachments = attachments.some((a) => a.status === "uploading" || a.status === "processing");
   return (
     <div
-      className={cn("border-t border-border/40 bg-transparent p-3 sm:p-4", isDragging && "bg-accent/20")}
+      className={cn("border-t border-border/40 bg-transparent px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-4", isDragging && "bg-accent/20")}
       onDragEnter={(e) => {
         if (isPublicBeta) return;
         e.preventDefault(); dragCounter.current += 1; setIsDragging(true);
@@ -139,7 +139,7 @@ export function Composer({ mode = "chat", onSend, onStop, isSending, disabled, p
         if (!isPublicBeta && e.dataTransfer.files?.length) void addFiles(e.dataTransfer.files);
       }}
     >
-      <div className={cn("nexa-glass mx-auto flex max-w-3xl flex-col gap-2 rounded-3xl p-2.5 transition-colors", isDragging && "border-primary border-dashed")}>
+      <div className={cn("nexa-glass mx-auto flex max-w-3xl flex-col gap-2 rounded-2xl p-2 sm:rounded-3xl sm:p-2.5 transition-colors", isDragging && "border-primary border-dashed")}>
         {isDragging && <p className="px-2 pt-1 text-center text-xs font-medium text-primary">{t("chat.dropFiles")}</p>}
         {attachments.length > 0 && (
           <ul className="flex flex-wrap gap-1.5 px-1" aria-label={t("chat.attachments")}>
@@ -199,9 +199,9 @@ export function Composer({ mode = "chat", onSend, onStop, isSending, disabled, p
           disabled={disabled}
           rows={1}
           aria-label={t("chat.messageNexa")}
-          className="max-h-[200px] min-h-10 resize-none border-none bg-transparent px-2 shadow-none focus-visible:ring-0 dark:bg-transparent"
+          className="max-h-[200px] min-h-11 resize-none border-none bg-transparent px-3 py-2.5 shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
-        <div className="flex items-center justify-between px-1">
+        <div className="flex items-center justify-between gap-2 px-1">
           <div className={cn("flex items-center gap-1", isPublicBeta && "hidden")}>
             <input ref={fileInputRef} type="file" multiple className="hidden" onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }} />
             <input ref={imageInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }} />
@@ -256,7 +256,7 @@ export function Composer({ mode = "chat", onSend, onStop, isSending, disabled, p
           </div>
         </div>
       </div>
-      <p className="mx-auto mt-1.5 max-w-3xl text-center text-[11px] text-muted-foreground">{t("chat.disclaimer")}</p>
+      <p className="mx-auto mt-2 max-w-3xl px-2 text-center text-[11px] leading-relaxed text-muted-foreground">{t("chat.disclaimer")}</p>
     </div>
   );
 }
