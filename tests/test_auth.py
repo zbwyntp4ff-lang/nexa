@@ -271,6 +271,39 @@ def test_session_slides_on_activity_until_logout(auth_env):
     assert client.get("/api/v1/auth/me").status_code == 401
 
 
+def test_explicit_owner_allow_list_works_with_bootstrap_disabled(tmp_path):
+    store = AuthStore(tmp_path / "auth.json")
+    mail = CapturingEmail()
+    service = AuthService(
+        store,
+        mail,
+        owner_emails={"owner@nexa.test"},
+        bootstrap_first_owner=False,
+        single_user=False,
+        skip_email_verification=False,
+    )
+
+    def register_and_verify(email: str, username: str):
+        service.register(
+            first_name="Test",
+            last_name="User",
+            username=username,
+            email=email,
+            password="Secret123",
+            confirm_password="Secret123",
+            accept_terms=True,
+            accept_privacy=True,
+            accept_license=True,
+        )
+        return service.verify_email(email=email, code=mail.last_code())
+
+    owner = register_and_verify("owner@nexa.test", "owner")
+    regular = register_and_verify("regular@nexa.test", "regular")
+
+    assert owner["user"]["is_owner"] is True
+    assert regular["user"]["is_owner"] is False
+
+
 def test_second_user_is_not_auto_owner(auth_env):
     client, mail, _ = auth_env
     _register(client, email="first@nexa.test", username="first")
