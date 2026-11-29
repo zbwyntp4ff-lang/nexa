@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { MODE_GRADIENT } from "@/lib/mode-theme";
 import type { ChatMessageView } from "@/lib/types";
-export function Message({
+function MessageComponent({
   message, onRetry, onEdit, onStop, userRequest,
 }: {
   message: ChatMessageView;
@@ -215,3 +215,5 @@ export function Message({
     </div>
   );
 }
+
+export const Message = React.memo(MessageComponent);
