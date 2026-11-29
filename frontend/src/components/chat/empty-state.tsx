@@ -104,14 +104,14 @@ export function EmptyState({
   const suggestions = (isRu ? SUGGESTIONS_RU : SUGGESTIONS_EN)[mode];
   const Icon = ICONS[mode];
   return (
-    <div key={mode} className="flex h-full flex-col items-center justify-center gap-7 px-6 py-10 text-center nexa-slide-up">
+    <div key={mode} className="flex min-h-full flex-col items-center justify-center gap-5 px-4 py-8 text-center nexa-slide-up sm:gap-7 sm:px-6 sm:py-10">
       {mode === "chat" ? (
         <NexaOrb className="size-32" />
       ) : (
         <div
           key={`icon-${mode}`}
           className={cn(
-            "nexa-pop-in flex size-24 items-center justify-center rounded-full shadow-lg ring-1 ring-white/20",
+            "nexa-pop-in flex size-20 items-center justify-center rounded-full shadow-lg ring-1 ring-white/20 sm:size-24",
             MODE_GRADIENT[mode]
           )}
         >
@@ -119,10 +119,10 @@ export function EmptyState({
         </div>
       )}
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {mode === "chat" ? t("chat.emptyTitle") : t(`mode.${mode}`)}
         </h1>
-        <p className="text-sm font-medium text-muted-foreground">
+        <p className="mx-auto max-w-xl text-sm font-medium text-muted-foreground">
           {mode === "chat" ? t("chat.emptyTagline") : t(`mode.${mode}.desc`)}
         </p>
       </div>
@@ -132,7 +132,7 @@ export function EmptyState({
             key={suggestion}
             type="button"
             onClick={() => onSuggestionClick(suggestion)}
-            className="nexa-glass rounded-2xl px-4 py-3.5 text-left text-sm text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="nexa-glass min-h-11 rounded-2xl px-4 py-3 text-left text-sm text-muted-foreground transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:py-3.5"
           >
             {suggestion}
           </button>
