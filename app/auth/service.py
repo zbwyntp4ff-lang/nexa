@@ -215,14 +215,15 @@ class AuthService:
         Public/main builds can set AUTH_BOOTSTRAP_FIRST_OWNER=false and/or
         AUTH_OWNER_EMAILS so only your accounts keep the Developer button.
         """
-        if not self._bootstrap_first_owner:
-            return user
+        # An explicit owner allow-list takes precedence over first-user
+        # bootstrap and must work even when bootstrap is disabled in production.
         if self._owner_emails:
-            # Explicit allow-list mode: do not auto-promote.
             if user.email.lower() in self._owner_emails and not user.is_owner:
                 user.is_owner = True
                 user.updated_at = utcnow()
                 self._store.save_user(user)
+            return user
+        if not self._bootstrap_first_owner:
             return user
         if user.is_owner:
             return user
