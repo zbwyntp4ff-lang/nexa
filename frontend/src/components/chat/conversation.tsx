@@ -19,7 +19,13 @@ export function Conversation({
   const lastMessageContent = lastMessage?.content;
   const lastMessagePending = lastMessage?.pending;
   React.useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    bottomRef.current?.scrollIntoView({
+      behavior: lastMessagePending || prefersReducedMotion ? "auto" : "smooth",
+      block: "end",
+    });
   }, [messages.length, lastMessageContent, lastMessagePending]);
   return (
     <div
