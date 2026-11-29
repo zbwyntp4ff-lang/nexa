@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.api.deps import get_auth_service, get_auth_store
 from app.auth.email import EmailService
+from app.auth.models import UserRecord
 from app.auth.service import AuthService
 from app.auth.store import AuthStore
 from app.config.settings import get_settings
@@ -79,6 +82,39 @@ def _register(client: TestClient, email: str = "ada@nexa.test", username: str = 
     )
     assert response.status_code == 201, response.text
     return response.json()
+
+
+def test_auth_store_atomically_rejects_duplicate_concurrent_signups(tmp_path):
+    store = AuthStore(tmp_path / "auth.json")
+    barrier = threading.Barrier(2)
+    users = [
+        UserRecord(
+            id="user-one",
+            first_name="Ada",
+            last_name="Lovelace",
+            username="ada-one",
+            email="same@nexa.test",
+            password_hash="test-hash",
+        ),
+        UserRecord(
+            id="user-two",
+            first_name="Grace",
+            last_name="Hopper",
+            username="ada-two",
+            email="same@nexa.test",
+            password_hash="test-hash",
+        ),
+    ]
+
+    def create(user):
+        barrier.wait()
+        return store.create_user(user)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(create, users))
+
+    assert sorted(result or "created" for result in results) == ["created", "email_exists"]
+    assert len(store.list_users()) == 1
 
 
 def test_providers_list_includes_device_and_passkey(auth_env):
