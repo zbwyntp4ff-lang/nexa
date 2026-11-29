@@ -20,7 +20,7 @@ function CodeBlockCopyButton({ getText }: { getText: () => string }) {
         }
       }}
       aria-label="Copy code"
-      className="absolute top-2 right-2 rounded-md border border-border bg-background/80 p-1 text-muted-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="absolute top-2 right-2 rounded-md border border-border bg-background/80 p-1 text-muted-foreground opacity-100 backdrop-blur transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
     </button>
