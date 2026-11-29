@@ -27,6 +27,7 @@ function CodeBlockCopyButton({ getText }: { getText: () => string }) {
   );
 }
 function CodeBlock({ children, ...props }: React.ComponentProps<"pre">) {
+  const preRef = React.useRef<HTMLPreElement | null>(null);
   return (
     <div className="group relative">
       <pre {...props} ref={preRef}>
@@ -38,7 +39,6 @@ function CodeBlock({ children, ...props }: React.ComponentProps<"pre">) {
 }
 /** Renders Markdown (GFM tables/lists/links/images) with highlighted code blocks. */
 export function MarkdownMessage({ content, className }: { content: string; className?: string }) {
-  const preRef = React.useRef<HTMLPreElement | null>(null);
   return (
     <div className={cn("nexa-markdown text-sm", className)}>
       <ReactMarkdown
