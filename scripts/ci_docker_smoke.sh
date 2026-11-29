@@ -38,6 +38,7 @@ ENV_ARGS=(
   -e "AUTH_SKIP_EMAIL_VERIFICATION=false"
   -e "AUTH_COOKIE_SECURE=true"
   -e "AUTH_BOOTSTRAP_FIRST_OWNER=false"
+  -e "AUTH_OWNER_EMAILS=ci-owner@nexa.example"
   -e "EMAIL_PROVIDER=smtp"
   -e "SMTP_HOST=smtp.ci.invalid"
   -e "SMTP_PORT=587"
