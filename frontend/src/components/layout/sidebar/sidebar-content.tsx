@@ -59,6 +59,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const activeView = useUiStore((s) => s.activeView);
   const setActiveView = useUiStore((s) => s.setActiveView);
   const [query, setQuery] = React.useState("");
+  const deferredQuery = React.useDeferredValue(query);
   React.useEffect(() => {
     if (!profile && !profileLoading && !profileError) void loadProfile();
   }, [profile, profileLoading, profileError, loadProfile]);
@@ -66,7 +67,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const [renameValue, setRenameValue] = React.useState("");
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null);
   const filtered = React.useMemo(() => {
-    const term = query.trim().toLowerCase();
+    const term = deferredQuery.trim().toLowerCase();
     const sorted = [...conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     if (!term) return sorted;
     return sorted.filter(
@@ -74,7 +75,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         c.title.toLowerCase().includes(term) ||
         c.messages.some((m) => m.content.toLowerCase().includes(term))
     );
-  }, [conversations, query]);
+  }, [conversations, deferredQuery]);
   function handleNewChat() {
     createConversation("chat");
     bumpPanelMotion();
