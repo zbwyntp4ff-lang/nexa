@@ -208,7 +208,7 @@ export function Message({
             onEdit={() => { setDraft(message.content); setIsEditing(true); }}
             onRegenerate={onRetry}
             onStop={onStop}
-            className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+            className="opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 group-focus-within:opacity-100"
           />
         )}
       </div>
