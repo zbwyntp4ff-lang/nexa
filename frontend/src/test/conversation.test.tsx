@@ -13,10 +13,17 @@ const message = (overrides: Partial<ChatMessageView> = {}): ChatMessageView => (
   ...overrides,
 });
 
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+
 describe("Conversation scrolling", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    if (originalScrollIntoView) {
+      Object.defineProperty(HTMLElement.prototype, "scrollIntoView", originalScrollIntoView);
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    }
   });
 
   it("keeps message rows memoized while forwarding the latest action callbacks", async () => {
