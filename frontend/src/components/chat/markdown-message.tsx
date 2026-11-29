@@ -26,6 +26,16 @@ function CodeBlockCopyButton({ getText }: { getText: () => string }) {
     </button>
   );
 }
+function CodeBlock({ children, ...props }: React.ComponentProps<"pre">) {
+  return (
+    <div className="group relative">
+      <pre {...props} ref={preRef}>
+        {children}
+      </pre>
+      <CodeBlockCopyButton getText={() => preRef.current?.textContent ?? ""} />
+    </div>
+  );
+}
 /** Renders Markdown (GFM tables/lists/links/images) with highlighted code blocks. */
 export function MarkdownMessage({ content, className }: { content: string; className?: string }) {
   const preRef = React.useRef<HTMLPreElement | null>(null);
@@ -36,14 +46,7 @@ export function MarkdownMessage({ content, className }: { content: string; class
         rehypePlugins={[rehypeHighlight]}
         components={{
           pre({ children, ...props }) {
-            return (
-              <div className="group relative">
-                <pre {...props} ref={preRef}>
-                  {children}
-                </pre>
-                <CodeBlockCopyButton getText={() => preRef.current?.textContent ?? ""} />
-              </div>
-            );
+            return <CodeBlock {...props}>{children}</CodeBlock>;
           },
           a({ href, children, ...props }) {
             return (
