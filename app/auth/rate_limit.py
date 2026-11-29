@@ -20,13 +20,16 @@ class SlidingWindowRateLimiter:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
-    def check(self, key: str) -> None:
+    def check(self, key: str, *, max_calls: int | None = None) -> None:
         now = time.monotonic()
+        limit = self._max if max_calls is None else max_calls
+        if limit <= 0:
+            raise ValueError("Rate-limit max_calls must be greater than zero.")
         with self._lock:
             q = self._hits[key]
             while q and (now - q[0]) > self._window:
                 q.popleft()
-            if len(q) >= self._max:
+            if len(q) >= limit:
                 raise AuthRateLimitedError()
             q.append(now)
 
@@ -44,7 +47,7 @@ class SlidingWindowRateLimiter:
 # 20 password attempts per IP per minute; 10 per account key.
 login_ip_limiter = SlidingWindowRateLimiter(max_calls=20, window_seconds=60.0)
 login_account_limiter = SlidingWindowRateLimiter(max_calls=10, window_seconds=60.0)
-# Automated signup abuse: 10 registrations per IP per hour.
+# Default signup abuse limit; the auth route supplies configured max_calls.
 register_ip_limiter = SlidingWindowRateLimiter(max_calls=10, window_seconds=3600.0)
 
 
