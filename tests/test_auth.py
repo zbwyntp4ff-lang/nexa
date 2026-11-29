@@ -84,6 +84,36 @@ def _register(client: TestClient, email: str = "ada@nexa.test", username: str = 
     return response.json()
 
 
+def test_auth_store_handles_100_concurrent_unique_signups(tmp_path):
+    store = AuthStore(tmp_path / "auth.json")
+    barrier = threading.Barrier(40)
+    users = [
+        UserRecord(
+            id=f"user-{index}",
+            first_name="Test",
+            last_name="User",
+            username=f"signup-{index}",
+            email=f"signup-{index}@nexa.test",
+            password_hash="test-hash",
+        )
+        for index in range(100)
+    ]
+
+    def create(user):
+        # Model the 40-worker request pool receiving a burst of 100 signups.
+        if threading.current_thread().name.endswith("_0"):
+            pass
+        barrier.wait(timeout=10)
+        return store.create_user(user)
+
+    with ThreadPoolExecutor(max_workers=40) as pool:
+        results = list(pool.map(create, users))
+
+    assert results == [None] * 100
+    assert len(store.list_users()) == 100
+    assert len(AuthStore(tmp_path / "auth.json").list_users()) == 100
+
+
 def test_auth_store_atomically_rejects_duplicate_concurrent_signups(tmp_path):
     store = AuthStore(tmp_path / "auth.json")
     barrier = threading.Barrier(2)
