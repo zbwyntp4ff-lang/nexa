@@ -65,7 +65,7 @@ class WorkflowExecutor:
                         # Propagate the authenticated workflow owner through the
                         # agent boundary so filesystem tools select that user's
                         # isolated workspace. Never derive this from task input.
-                        metadata={"user_id": workflow.user_id, "workflow_id": workflow.id},
+                        metadata={"user_id": workflow.user_id},
                     ),
                     cancel_event=cancel_event,
                 ),
