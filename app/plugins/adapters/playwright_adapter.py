@@ -8,6 +8,7 @@ from app.plugins.base import PluginAdapter, PluginContext
 from app.plugins.errors import PluginConfirmationRequiredError, PluginUnavailableError, PluginValidationError
 from app.plugins.models import PluginActionSpec, PluginManifest, PluginResult, ProbeResult
 from app.web.security import validate_url
+from app.tools.desktop.locality import require_local_desktop
 
 _SUBMIT_HINTS = (
     "submit",
@@ -65,6 +66,13 @@ class PlaywrightAdapter(PluginAdapter):
     )
 
     async def probe(self, ctx: PluginContext) -> ProbeResult:
+        blocked = require_local_desktop("Playwright plugin")
+        if blocked:
+            return ProbeResult(
+                ok=False,
+                status="remote_refused",
+                limitation=blocked,
+            )
         if not playwright_available():
             return ProbeResult(
                 ok=False,
@@ -108,7 +116,13 @@ class PlaywrightAdapter(PluginAdapter):
             raise PluginConfirmationRequiredError("playwright", "click")
         if action == "fill" and params.get("submit") and not ctx.confirm:
             raise PluginConfirmationRequiredError("playwright", "fill")
+        # Browser automation runs only on the user's explicitly marked local
+        # desktop. On cloud servers, Playwright could reach internal services
+        # through DNS rebinding or redirects; web_research uses pinned IPs instead.
         validate_url(url)
+        blocked = require_local_desktop("Playwright plugin")
+        if blocked:
+            raise PluginUnavailableError(blocked)
         if not playwright_available():
             raise PluginUnavailableError("playwright package is not installed")
 
