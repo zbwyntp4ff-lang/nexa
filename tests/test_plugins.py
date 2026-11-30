@@ -229,6 +229,8 @@ def test_plugin_audit_and_workspace_deletion_are_user_scoped(mgr: PluginManager,
     (alice_root / "private.txt").write_text("alice data", encoding="utf-8")
     assert mgr.delete_user_data("alice") == 0
     assert not alice_root.exists()
+    assert mgr.audit("vscode", user_id="alice") == []
+    assert len(mgr.audit("vscode", user_id="bob")) == 1
 
 def test_crypto_reads_legacy_nexa1_secret():
     from app.plugins.crypto import decrypt_secret
