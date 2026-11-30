@@ -9,6 +9,8 @@ deleted document's vectors never linger.
 """
 from __future__ import annotations
 import json
+import os
+import tempfile
 import threading
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -90,7 +92,22 @@ class LocalVectorStore(VectorStore):
     def _flush(self) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"chunks": [chunk.model_dump(mode="json") for chunk in self._chunks.values()]}
-        self._path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=f".{self._path.name}.", suffix=".tmp", dir=self._path.parent
+        )
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(encoded)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, self._path)
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except FileNotFoundError:
+                pass
+            raise
     def add_chunks(self, chunks: list[KnowledgeChunk]) -> None:
         with self._lock:
             for chunk in chunks:
