@@ -44,4 +44,5 @@ async def test_workflow_owner_is_propagated_to_agent_task(monkeypatch):
     outcome = await WorkflowExecutor(registry=object()).run(workflow, task)
 
     assert outcome.output == "completed"
-    assert captured["task"].metadata == {"user_id": "account-123"}
+    assert captured["task"].metadata["user_id"] == "account-123"
+    assert captured["task"].metadata["workflow_id"] == workflow.id
