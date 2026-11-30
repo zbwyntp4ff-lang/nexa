@@ -269,3 +269,24 @@ def test_truncated_plugin_master_key_is_not_replaced(tmp_path: Path):
         load_or_create_master_key(str(key_path))
     assert key_path.read_bytes() == b"short"
 
+
+
+@pytest.mark.asyncio
+async def test_playwright_plugin_refuses_remote_backend(monkeypatch):
+    from app.plugins.adapters.playwright_adapter import PlaywrightAdapter
+    from app.plugins.base import PluginContext
+    from app.plugins.errors import PluginUnavailableError
+    from app.tools.desktop.locality import clear_locality_cache
+
+    monkeypatch.delenv("NEXA_LOCAL_DESKTOP", raising=False)
+    clear_locality_cache()
+    try:
+        adapter = PlaywrightAdapter()
+        ctx = PluginContext(
+            workspace_root=Path("."),
+            granted_permissions=frozenset({"browser.navigate"}),
+        )
+        with pytest.raises(PluginUnavailableError, match="not marked as a local desktop"):
+            await adapter.execute("open", {"url": "https://example.com"}, ctx)
+    finally:
+        clear_locality_cache()
