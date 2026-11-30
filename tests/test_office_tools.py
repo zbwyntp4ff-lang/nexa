@@ -330,3 +330,35 @@ def test_result_store_returns_detached_metadata_records(tmp_path: Path):
     assert loaded is not None
     assert loaded.user_id == "owner-a"
     assert store.get(saved.file_id, user_id="owner-b") is None
+
+
+def test_result_store_fails_closed_on_corrupt_manifest(tmp_path: Path):
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    (results_dir / "manifest.json").write_text("{not-json", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="Cannot load NEXA generated result manifest"):
+        ResultStore(tmp_path)
+
+
+def test_result_store_fails_closed_on_invalid_manifest_entry(tmp_path: Path):
+    import json
+
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    (results_dir / "manifest.json").write_text(
+        json.dumps({
+            "a" * 32: {
+                "file_id": "b" * 32,
+                "filename": "report.pdf",
+                "media_type": "application/pdf",
+                "size_bytes": 1,
+                "task_id": "task-1",
+                "created_at": "2026-01-01T00:00:00+00:00",
+            }
+        }),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(RuntimeError, match="Invalid NEXA generated result manifest entry"):
+        ResultStore(tmp_path)
