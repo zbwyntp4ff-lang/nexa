@@ -52,9 +52,9 @@ services:
         value: openai
       - key: OPENAI_MODEL
         value: gpt-4o-mini
-      - key: API_RATE_LIMIT_PER_MINUTE:
+      - key: API_RATE_LIMIT_PER_MINUTE
         value: "150"
-      - key: REGISTER_RATE_LIMIT_PER_HOUR:
+      - key: REGISTER_RATE_LIMIT_PER_HOUR
         value: "150"
       - key: OPENAI_API_KEY
         sync: false
