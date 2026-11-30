@@ -460,7 +460,8 @@ async def device_login(
     client_ip = request.client.host if request.client else "unknown"
     login_ip_limiter.check(f"device:ip:{client_ip}")
     login_account_limiter.check(f"device:account:{body.email.strip().lower()}")
-    auth.login_and_approve_device(
+    await run_in_threadpool(
+        auth.login_and_approve_device,
         email=body.email,
         password=body.password,
         user_code=body.user_code,
@@ -477,7 +478,8 @@ async def device_approve(
     user: Annotated[UserRecord, Depends(get_current_user)],
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> MessageResponse:
-    auth.approve_device_login(
+    await run_in_threadpool(
+        auth.approve_device_login,
         user_code=body.user_code,
         user=user,
         user_agent=request.headers.get("user-agent"),

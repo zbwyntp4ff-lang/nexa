@@ -721,3 +721,353 @@ def test_auth_store_email_repair_preserves_sessions_and_pending_devices(tmp_path
     assert store.get_session("session-1") is not None
     assert store.get_device("pending-device") is not None
 
+
+
+# Regression tests ported from the auth concurrency and record-isolation fixes.
+
+
+def test_auth_store_atomically_rejects_duplicate_email_and_username(tmp_path: Path):
+    from app.auth.models import UserRecord, utcnow
+    from app.auth.passwords import hash_password
+
+    store = AuthStore(tmp_path / "auth.json")
+    now = utcnow()
+
+    def user(user_id: str, email: str, username: str) -> UserRecord:
+        return UserRecord(
+            id=user_id, first_name="Test", last_name="User", username=username,
+            email=email, password_hash=hash_password("Secret123"),
+            email_verified=True, is_active=True, created_at=now, updated_at=now,
+        )
+
+    assert store.create_user(user("u1", "same@example.test", "first")) is None
+    assert store.create_user(user("u2", "same@example.test", "second")) == "email_exists"
+    assert store.create_user(user("u3", "other@example.test", "first")) == "username_exists"
+    assert [u.id for u in store.list_users()] == ["u1"]
+
+
+def test_auth_store_enforces_single_user_inside_atomic_insert(tmp_path: Path):
+    from app.auth.models import UserRecord, utcnow
+    from app.auth.passwords import hash_password
+
+    store = AuthStore(tmp_path / "auth.json")
+    now = utcnow()
+
+    def user(user_id: str) -> UserRecord:
+        return UserRecord(
+            id=user_id, first_name="Test", last_name="User",
+            username=f"user_{user_id}", email=f"{user_id}@example.test",
+            password_hash=hash_password("Secret123"), email_verified=True,
+            is_active=True, created_at=now, updated_at=now,
+        )
+
+    assert store.create_user(user("u1"), single_user=True) is None
+    assert store.create_user(user("u2"), single_user=True) == "registration_closed"
+    assert [u.id for u in store.list_users()] == ["u1"]
+
+
+def test_one_hundred_distinct_users_can_register_concurrently(auth_env):
+    """A shared-IP launch burst must not serialize the event loop or hit the old 10/hour cap."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    client, _, service = auth_env
+
+    def register(index: int):
+        return client.post(
+            "/api/v1/auth/register",
+            json={
+                "first_name": "Load",
+                "last_name": "Test",
+                "username": f"loaduser{index}",
+                "email": f"loaduser{index}@nexa.test",
+                "password": "Secret123",
+                "confirm_password": "Secret123",
+                "accept_terms": True,
+                "accept_privacy": True,
+                "accept_license": True,
+            },
+        )
+
+    with ThreadPoolExecutor(max_workers=100) as pool:
+        responses = list(pool.map(register, range(100)))
+
+    assert all(response.status_code == 201 for response in responses), [
+        (response.status_code, response.text) for response in responses
+        if response.status_code != 201
+    ]
+    assert len(service._store.list_users()) == 100
+    assert len({user.email for user in service._store.list_users()}) == 100
+    assert len({user.username for user in service._store.list_users()}) == 100
+
+
+def test_auth_store_user_updates_remove_stale_identity_indexes(tmp_path: Path):
+    from app.auth.models import UserRecord
+
+    store = AuthStore(tmp_path / "auth.json")
+    user = UserRecord(
+        id="index-user", first_name="Test", last_name="User",
+        username="old_name", email="old@example.test", password_hash="unused",
+    )
+    store.save_user(user)
+
+    user.username = "new_name"
+    user.email = "new@example.test"
+    store.save_user(user)
+
+    assert store.get_user_by_email("old@example.test") is None
+    assert store.get_user_by_username("old_name") is None
+    assert store.get_user_by_email("new@example.test").id == user.id
+    assert store.get_user_by_username("new_name").id == user.id
+
+
+def test_auth_store_user_update_cannot_steal_another_identity(tmp_path: Path):
+    from app.auth.models import UserRecord
+
+    store = AuthStore(tmp_path / "auth.json")
+    first = UserRecord(
+        id="first", first_name="First", last_name="User",
+        username="first_user", email="first@example.test", password_hash="unused",
+    )
+    second = UserRecord(
+        id="second", first_name="Second", last_name="User",
+        username="second_user", email="second@example.test", password_hash="unused",
+    )
+    store.save_user(first)
+    store.save_user(second)
+
+    second.email = first.email
+    with pytest.raises(ValueError, match="email is already assigned"):
+        store.save_user(second)
+
+    assert store.get_user_by_email("first@example.test").id == "first"
+    assert store.get_user_by_email("second@example.test").id == "second"
+
+
+def test_concurrent_first_owner_bootstrap_promotes_exactly_one_user(auth_env):
+    from concurrent.futures import ThreadPoolExecutor
+    from app.auth.models import UserRecord
+
+    _, _, service = auth_env
+    store = service._store
+    users = [
+        UserRecord(
+            id=f"owner-candidate-{index}",
+            first_name="Candidate",
+            last_name="User",
+            username=f"owner_candidate_{index}",
+            email=f"owner{index}@nexa.test",
+            password_hash="unused",
+            email_verified=True,
+            is_active=True,
+        )
+        for index in range(100)
+    ]
+    for user in users:
+        store.save_user(user)
+
+    with ThreadPoolExecutor(max_workers=100) as pool:
+        list(pool.map(service._maybe_bootstrap_owner, users))
+
+    owners = [user for user in store.list_users() if user.is_owner]
+    assert len(owners) == 1
+
+
+def test_verification_code_can_only_be_consumed_once_under_concurrency(auth_env):
+    from concurrent.futures import ThreadPoolExecutor
+    from app.auth.errors import InvalidVerificationCodeError
+
+    client, mail, service = auth_env
+    _register(client, email="single-use@nexa.test", username="single_use")
+    code = mail.last_code()
+    record = service._store.list_verifications_for_user(
+        service._store.get_user_by_email("single-use@nexa.test").id,
+        purpose="email_verification",
+    )[0]
+
+    def consume():
+        try:
+            service._consume_code(record, code)
+            return "ok"
+        except InvalidVerificationCodeError:
+            return "invalid"
+
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        outcomes = list(pool.map(lambda _: consume(), range(32)))
+
+    assert outcomes.count("ok") == 1
+    assert outcomes.count("invalid") == 31
+
+
+def test_auth_store_fails_closed_on_duplicate_normalized_emails(tmp_path: Path):
+    import json
+    from app.auth.models import UserRecord
+
+    users = [
+        UserRecord(
+            id=f"duplicate-{index}", first_name="Test", last_name="User",
+            username=f"duplicate_user_{index}",
+            email=email, password_hash="unused",
+        ).model_dump(mode="json")
+        for index, email in enumerate(("same@example.test", "SAME@example.test"))
+    ]
+    path = tmp_path / "auth.json"
+    path.write_text(json.dumps({"users": users}), encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="duplicate normalized email"):
+        AuthStore(path)
+
+
+def test_auth_rate_limiter_bounds_distinct_client_keys(monkeypatch):
+    from app.auth.rate_limit import AuthRateLimitedError, SlidingWindowRateLimiter
+    import app.auth.rate_limit as auth_rate_limit
+
+    now = [100.0]
+    monkeypatch.setattr(auth_rate_limit.time, "monotonic", lambda: now[0])
+    limiter = SlidingWindowRateLimiter(
+        max_calls=5, window_seconds=60.0, max_keys=2, prune_interval_seconds=999.0
+    )
+    limiter.check("ip-a")
+    limiter.check("ip-b")
+
+    with pytest.raises(AuthRateLimitedError):
+        limiter.check("ip-c")
+
+    assert len(limiter._hits) == 2
+
+
+def test_auth_rate_limiter_reclaims_expired_keys_when_capacity_is_full(monkeypatch):
+    from app.auth.rate_limit import SlidingWindowRateLimiter
+    import app.auth.rate_limit as auth_rate_limit
+
+    now = [100.0]
+    monkeypatch.setattr(auth_rate_limit.time, "monotonic", lambda: now[0])
+    limiter = SlidingWindowRateLimiter(
+        max_calls=5, window_seconds=10.0, max_keys=1, prune_interval_seconds=999.0
+    )
+    limiter.check("old-ip")
+    now[0] = 111.0
+    limiter.check("new-ip")
+
+    assert list(limiter._hits) == ["new-ip"]
+
+
+def test_auth_store_returns_detached_user_records(tmp_path: Path):
+    from app.auth.models import UserRecord
+
+    store = AuthStore(tmp_path / "auth.json")
+    original = UserRecord(
+        id="detached-user", first_name="Original", last_name="Name",
+        username="detached_user", email="detached@example.test", password_hash="unused",
+    )
+    store.save_user(original)
+
+    original.email = "mutated-after-save@example.test"
+    loaded = store.get_user("detached-user")
+    assert loaded is not None
+    loaded.first_name = "Mutated"
+    loaded.email = "mutated-after-read@example.test"
+    listed = store.list_users()
+    listed[0].username = "mutated_list_value"
+
+    persisted = store.get_user("detached-user")
+    assert persisted is not None
+    assert persisted.first_name == "Original"
+    assert persisted.email == "detached@example.test"
+    assert persisted.username == "detached_user"
+
+
+def test_auth_store_returns_detached_verification_session_and_device_records(tmp_path: Path):
+    from datetime import timedelta
+    from app.auth.models import (
+        DeviceLoginRecord,
+        EmailVerificationRecord,
+        SessionRecord,
+        utcnow,
+    )
+
+    store = AuthStore(tmp_path / "auth.json")
+    now = utcnow()
+    expiry = now + timedelta(minutes=5)
+    verification = EmailVerificationRecord(
+        id="verify-1", user_id="user-1", email="user@example.test",
+        code_hash="hash", expires_at=expiry,
+    )
+    session = SessionRecord(
+        id="session-1", user_id="user-1", token_hash="token-hash", expires_at=expiry,
+    )
+    device = DeviceLoginRecord(
+        device_code="device-1", user_code="ABC-123", expires_at=expiry,
+    )
+    store.save_verification(verification)
+    store.save_session(session)
+    store.save_device(device)
+
+    store.get_verification("verify-1").attempts = 99
+    store.get_session("session-1").revoked_at = now
+    store.get_device("device-1").status = "denied"
+
+    assert store.get_verification("verify-1").attempts == 0
+    assert store.get_session("session-1").revoked_at is None
+    assert store.get_device("device-1").status == "pending"
+
+
+def test_device_session_token_can_only_be_polled_once_concurrently(tmp_path: Path):
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import timedelta
+    from app.auth.models import DeviceLoginRecord, SessionRecord, utcnow
+    from app.auth.service import AuthService
+    import hashlib
+
+    store = AuthStore(tmp_path / "auth.json")
+    now = utcnow()
+    raw_token = "one-time-device-session-token"
+    store.save_session(SessionRecord(
+        id="device-session", user_id="device-user",
+        token_hash=hashlib.sha256(raw_token.encode()).hexdigest(),
+        expires_at=now + timedelta(hours=1),
+    ))
+    store.save_device(DeviceLoginRecord(
+        device_code="device-code", user_code="ABC-123", status="approved",
+        user_id="device-user", session_token=raw_token,
+        expires_at=now + timedelta(minutes=5),
+    ))
+
+    def poll():
+        return store.consume_device_session_token("device-code", now=now)
+
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        results = list(pool.map(lambda _: poll(), range(32)))
+
+    tokens = [token for status, _, token in results if status == "approved" and token]
+    assert tokens == [raw_token]
+    assert store.get_device("device-code").session_token is None
+
+
+def test_expired_approved_device_login_revokes_unclaimed_session(tmp_path: Path):
+    from datetime import timedelta
+    import hashlib
+    from app.auth.models import DeviceLoginRecord, SessionRecord, utcnow
+
+    store = AuthStore(tmp_path / "auth.json")
+    created = utcnow()
+    raw_token = "expired-device-session-token"
+    session = SessionRecord(
+        id="expired-device-session", user_id="device-user",
+        token_hash=hashlib.sha256(raw_token.encode()).hexdigest(),
+        expires_at=created + timedelta(hours=1),
+    )
+    store.save_session(session)
+    store.save_device(DeviceLoginRecord(
+        device_code="expired-device", user_code="XYZ-789", status="approved",
+        user_id="device-user", session_token=raw_token,
+        expires_at=created + timedelta(minutes=1),
+    ))
+
+    status, _, token = store.consume_device_session_token(
+        "expired-device", now=created + timedelta(minutes=2)
+    )
+
+    assert status == "expired"
+    assert token is None
+    assert store.get_device("expired-device").session_token is None
+    assert store.get_session("expired-device-session").revoked_at is not None

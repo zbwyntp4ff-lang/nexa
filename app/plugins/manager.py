@@ -139,6 +139,7 @@ class PluginManager:
         # User-scoped plugin tools are never registered globally, so deleting
         # one user's connection must not unregister another user's capability.
         removed = self._store.delete_user(user_id)
+        self._audit.delete_user(user_id)
         candidate = self._workspace_root / hashlib.sha256(user_id.encode("utf-8")).hexdigest()
         if candidate.is_symlink():
             candidate.unlink()
