@@ -147,3 +147,27 @@ def test_account_wipe_removes_orphaned_knowledge_vectors(kb):
     assert kb.delete_user_data("wipe-owner") == 1
     assert kb._documents.list(user_id="wipe-owner") == []
     assert kb._vectors.search([1.0, 0.0], top_k=10, user_id="wipe-owner") == []
+
+
+def test_knowledge_vector_store_never_shares_owned_or_legacy_chunks_across_namespaces(kb):
+    from app.knowledge.models import KnowledgeChunk
+
+    kb._vectors.add_chunks([
+        KnowledgeChunk(
+            document_id="owner-doc",
+            text="owner only secret fragment",
+            embedding=[1.0, 0.0],
+            user_id="owner-a",
+        ),
+        KnowledgeChunk(
+            document_id="legacy-doc",
+            text="legacy local-only fragment",
+            embedding=[0.0, 1.0],
+            user_id=None,
+        ),
+    ])
+
+    assert kb._vectors.search([1.0, 0.0], top_k=5, user_id=None) == []
+    assert kb._vectors.search([0.0, 1.0], top_k=5, user_id="owner-a") == []
+    assert len(kb._vectors.search([1.0, 0.0], top_k=5, user_id="owner-a")) == 1
+    assert len(kb._vectors.search([0.0, 1.0], top_k=5, user_id=None)) == 1
