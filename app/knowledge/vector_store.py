@@ -9,6 +9,8 @@ deleted document's vectors never linger.
 """
 from __future__ import annotations
 import json
+import os
+import tempfile
 import threading
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -50,9 +52,11 @@ def _visible(
     are **not** shared across users in cloud mode — null owner is visible only
     when the caller also has no user_id, e.g. single-user desktop).
     """
-    if user_id is not None:
-        if chunk.user_id != user_id:
-            return False
+    # Exact ownership applies in both directions: anonymous/local callers
+    # see only legacy ownerless chunks, while authenticated callers see only
+    # chunks stamped with their own user ID.
+    if chunk.user_id != user_id:
+        return False
     if chunk.project_id is not None and chunk.project_id != project_id:
         return False
     if chunk.conversation_id is not None and chunk.conversation_id != conversation_id:
@@ -74,19 +78,41 @@ class LocalVectorStore(VectorStore):
             return
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            return
-        for entry in raw.get("chunks", []):
-            chunk = KnowledgeChunk.model_validate(entry)
-            self._chunks[chunk.id] = chunk
+            if not isinstance(raw, dict) or not isinstance(raw.get("chunks"), list):
+                raise ValueError("vector store must contain a 'chunks' list")
+            loaded: dict[str, KnowledgeChunk] = {}
+            for entry in raw["chunks"]:
+                chunk = KnowledgeChunk.model_validate(entry)
+                loaded[chunk.id] = chunk
+        except Exception as exc:  # noqa: BLE001 - never replace a corrupt index with empty state
+            raise RuntimeError(
+                f"Cannot load NEXA knowledge vector store at {self._path}: {exc}"
+            ) from exc
+        self._chunks = loaded
     def _flush(self) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"chunks": [chunk.model_dump(mode="json") for chunk in self._chunks.values()]}
-        self._path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=f".{self._path.name}.", suffix=".tmp", dir=self._path.parent
+        )
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(encoded)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, self._path)
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except FileNotFoundError:
+                pass
+            raise
     def add_chunks(self, chunks: list[KnowledgeChunk]) -> None:
         with self._lock:
             for chunk in chunks:
-                self._chunks[chunk.id] = chunk
+                stored = chunk.model_copy(deep=True)
+                self._chunks[stored.id] = stored
             self._flush()
     def search(
         self,
@@ -100,7 +126,7 @@ class LocalVectorStore(VectorStore):
         with self._lock:
             candidates = list(self._chunks.values())
         scored = [
-            (chunk, cosine_similarity(query_vector, chunk.embedding))
+            (chunk.model_copy(deep=True), cosine_similarity(query_vector, chunk.embedding))
             for chunk in candidates
             if _visible(chunk, project_id, conversation_id, user_id)
         ]

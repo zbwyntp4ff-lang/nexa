@@ -286,3 +286,79 @@ async def test_agent_creates_presentation_end_to_end(tmp_path):
     step = next(s for s in result.steps if s.tool_name == "create_presentation")
     file_id = step.output["file_id"]
     assert store.absolute_path(file_id) is not None
+
+
+def test_result_store_saves_many_files_concurrently_without_losing_manifest_entries(tmp_path: Path):
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = ResultStore(tmp_path)
+
+    def save(index: int):
+        return store.save_bytes(
+            f"payload-{index}".encode(),
+            filename=f"result-{index}",
+            media_type="text/plain",
+            extension="txt",
+            task_id=f"task-{index}",
+            user_id=f"user-{index}",
+        )
+
+    with ThreadPoolExecutor(max_workers=32) as pool:
+        records = list(pool.map(save, range(100)))
+
+    assert len({record.file_id for record in records}) == 100
+    manifest = json.loads((tmp_path / "results" / "manifest.json").read_text(encoding="utf-8"))
+    assert len(manifest) == 100
+    assert all(store.absolute_path(record.file_id).is_file() for record in records)
+
+
+def test_result_store_returns_detached_metadata_records(tmp_path: Path):
+    store = ResultStore(tmp_path)
+    saved = store.save_bytes(
+        b"private result",
+        filename="private",
+        media_type="text/plain",
+        extension="txt",
+        task_id="task-private",
+        user_id="owner-a",
+    )
+
+    saved.user_id = "owner-b"
+    loaded = store.get(saved.file_id, user_id="owner-a")
+
+    assert loaded is not None
+    assert loaded.user_id == "owner-a"
+    assert store.get(saved.file_id, user_id="owner-b") is None
+
+
+def test_result_store_fails_closed_on_corrupt_manifest(tmp_path: Path):
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    (results_dir / "manifest.json").write_text("{not-json", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="Cannot load NEXA generated result manifest"):
+        ResultStore(tmp_path)
+
+
+def test_result_store_fails_closed_on_invalid_manifest_entry(tmp_path: Path):
+    import json
+
+    results_dir = tmp_path / "results"
+    results_dir.mkdir()
+    (results_dir / "manifest.json").write_text(
+        json.dumps({
+            "a" * 32: {
+                "file_id": "b" * 32,
+                "filename": "report.pdf",
+                "media_type": "application/pdf",
+                "size_bytes": 1,
+                "task_id": "task-1",
+                "created_at": "2026-01-01T00:00:00+00:00",
+            }
+        }),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(RuntimeError, match="Invalid NEXA generated result manifest entry"):
+        ResultStore(tmp_path)
