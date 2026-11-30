@@ -121,17 +121,14 @@ class ResultStore:
             rec = self._index.get(file_id)
             if rec is None:
                 return None
-            enforce = False
-            try:
-                from app.config.settings import get_settings
-
-                enforce = bool(get_settings().tokens_enforce)
-            except Exception:  # noqa: BLE001
-                enforce = False
-            if enforce:
-                if not user_id or not rec.user_id or rec.user_id != user_id:
+            # Ownership is enforced in every mode: ownerless legacy results
+            # belong only to the local anonymous namespace; owned results belong
+            # only to the exact authenticated account. TOKENS_ENFORCE controls
+            # API authentication, not cross-tenant data visibility.
+            if rec.user_id is None:
+                if user_id is not None:
                     return None
-            elif user_id is not None and rec.user_id and rec.user_id != user_id:
+            elif user_id != rec.user_id:
                 return None
             if self.absolute_path(file_id) is None:
                 return None
