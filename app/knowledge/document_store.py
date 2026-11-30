@@ -19,23 +19,31 @@ class DocumentStore:
             return
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            return
-        for entry in raw.get("documents", []):
-            doc = KnowledgeDocument.model_validate(entry)
-            self._documents[doc.id] = doc
+            if not isinstance(raw, dict) or not isinstance(raw.get("documents"), list):
+                raise ValueError("document store must contain a 'documents' list")
+            loaded: dict[str, KnowledgeDocument] = {}
+            for entry in raw["documents"]:
+                doc = KnowledgeDocument.model_validate(entry)
+                loaded[doc.id] = doc
+        except Exception as exc:  # noqa: BLE001 - never replace a corrupt store with empty state
+            raise RuntimeError(
+                f"Cannot load NEXA knowledge document store at {self._path}: {exc}"
+            ) from exc
+        self._documents = loaded
     def _flush(self) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"documents": [doc.model_dump(mode="json") for doc in self._documents.values()]}
         self._path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     def save(self, document: KnowledgeDocument) -> KnowledgeDocument:
         with self._lock:
-            self._documents[document.id] = document
+            stored = document.model_copy(deep=True)
+            self._documents[stored.id] = stored
             self._flush()
-        return document
+            return stored.model_copy(deep=True)
     def get(self, document_id: str) -> KnowledgeDocument | None:
         with self._lock:
-            return self._documents.get(document_id)
+            document = self._documents.get(document_id)
+            return document.model_copy(deep=True) if document is not None else None
     def find_by_hash(
         self,
         doc_hash: str,
@@ -52,13 +60,13 @@ class DocumentStore:
                     and doc.user_id == user_id
                     and doc.status != "error"
                 ):
-                    return doc
+                    return doc.model_copy(deep=True)
         return None
     def list(
         self, project_id: str | None = None, user_id: str | None = None
     ) -> list[KnowledgeDocument]:
         with self._lock:
-            docs = list(self._documents.values())
+            docs = [doc.model_copy(deep=True) for doc in self._documents.values()]
         if user_id is not None:
             docs = [d for d in docs if d.user_id == user_id]
         if project_id is not None:
