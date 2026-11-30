@@ -21,3 +21,19 @@ Full component map: [`docs/STORAGE_MATRIX.md`](STORAGE_MATRIX.md).
 A second auth SQL system was intentionally not added; migrating auth to SQL is
 optional future work if you need multi-instance shared auth without sticky
 volumes.
+
+
+## Concurrency and launch limits
+
+The JSON auth store is protected by a process-local lock. Durable public
+hosting must therefore run **exactly one application worker**
+(`WEB_CONCURRENCY=1`, and no additional Uvicorn/Gunicorn workers). The
+production guard rejects multi-worker configurations; this is not a
+multi-process database.
+
+The in-process registration limiter defaults to 150 requests per IP per hour
+to accommodate a 100-user shared-NAT launch burst with retry headroom. It can
+be overridden with `REGISTER_RATE_LIMIT_PER_HOUR`. Login throttling is 150
+attempts per IP per minute and 10 attempts per account per minute. Configure a
+trusted CDN/WAF for distributed edge protection; in-process counters reset
+when the process restarts.
