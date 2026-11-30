@@ -39,8 +39,11 @@ class SlidingWindowRateLimiter:
                 self._hits.pop(key, None)
         self._last_prune = now
 
-    def check(self, key: str) -> None:
+    def check(self, key: str, *, max_calls: int | None = None) -> None:
         now = time.monotonic()
+        limit = self._max if max_calls is None else max_calls
+        if limit <= 0:
+            raise ValueError("Rate-limit max_calls must be greater than zero.")
         with self._lock:
             if now - self._last_prune >= self._prune_interval:
                 self._prune(now)
@@ -58,7 +61,7 @@ class SlidingWindowRateLimiter:
 
             while hits and (now - hits[0]) > self._window:
                 hits.popleft()
-            if len(hits) >= self._max:
+            if len(hits) >= limit:
                 raise AuthRateLimitedError()
             hits.append(now)
 
