@@ -67,7 +67,7 @@ class KnowledgeBase:
         doc = self._documents.get(document_id)
         if doc is None:
             raise KnowledgeDocumentNotFoundError(document_id)
-        if user_id is not None and doc.user_id != user_id:
+        if doc.user_id != user_id:
             raise KnowledgeDocumentNotFoundError(document_id)
         return doc
     def delete_document(self, document_id: str, *, user_id: str | None = None) -> None:
