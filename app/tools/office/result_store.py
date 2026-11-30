@@ -52,17 +52,34 @@ class ResultStore:
             return
         try:
             raw = json.loads(self._manifest_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return
+        except (OSError, json.JSONDecodeError) as exc:
+            # Never reinterpret a damaged manifest as an empty result store:
+            # the next write could otherwise erase the only metadata for files.
+            raise RuntimeError(
+                f"Cannot load NEXA generated result manifest at {self._manifest_path}: {exc}"
+            ) from exc
         if not isinstance(raw, dict):
-            return
+            raise RuntimeError("NEXA generated result manifest must be a JSON object.")
+        loaded: dict[str, GeneratedFile] = {}
         for fid, entry in raw.items():
-            if not isinstance(entry, dict):
-                continue
             try:
-                self._index[fid] = GeneratedFile(**entry)
-            except TypeError:
-                continue
+                if not isinstance(fid, str) or not re.fullmatch(r"[0-9a-f]{32}", fid):
+                    raise ValueError("invalid result file identifier")
+                if not isinstance(entry, dict):
+                    raise ValueError("result manifest entry must be an object")
+                record = GeneratedFile(**entry)
+                if record.file_id != fid:
+                    raise ValueError("manifest key does not match record file_id")
+                if not record.filename or Path(record.filename).name != record.filename:
+                    raise ValueError("invalid result filename")
+                if record.size_bytes < 0:
+                    raise ValueError("invalid result size")
+                loaded[fid] = record
+            except Exception as exc:  # noqa: BLE001 - preserve the entire manifest or fail closed
+                raise RuntimeError(
+                    f"Invalid NEXA generated result manifest entry {fid!r}: {exc}"
+                ) from exc
+        self._index = loaded
 
     def _save(self) -> None:
         """Atomically persist the manifest using a unique temporary file."""
