@@ -86,7 +86,7 @@ async def test_knowledge_document_store_returns_detached_records(kb):
         size_bytes=7,
         user_id="owner-a",
     )
-    saved = kb._documents.save(doc)
+    saved = documents.save(doc)
     saved.user_id = "attacker"
     fetched = kb._documents.get(doc.id)
     assert fetched.user_id == "owner-a"
@@ -108,13 +108,13 @@ async def test_knowledge_vector_store_detaches_input_and_search_results(kb):
     )
     kb._vectors.add_chunks([chunk])
     chunk.user_id = "attacker"
-    results = kb._vectors.search([1.0, 0.0], top_k=5, user_id="owner-a")
+    results = store.search([1.0, 0.0], top_k=5, user_id="owner-a")
     assert len(results) == 1
     results[0][0].user_id = "attacker"
-    again = kb._vectors.search([1.0, 0.0], top_k=5, user_id="owner-a")
+    again = store.search([1.0, 0.0], top_k=5, user_id="owner-a")
     assert len(again) == 1
     assert again[0][0].user_id == "owner-a"
-    assert kb._vectors.search([1.0, 0.0], top_k=5, user_id="attacker") == []
+    assert store.search([1.0, 0.0], top_k=5, user_id="attacker") == []
 
 
 def test_account_wipe_removes_orphaned_knowledge_vectors(kb):
@@ -128,7 +128,7 @@ def test_account_wipe_removes_orphaned_knowledge_vectors(kb):
         size_bytes=4,
         user_id="wipe-owner",
     )
-    kb._documents.save(doc)
+    documents.save(doc)
     kb._vectors.add_chunks([
         KnowledgeChunk(
             document_id=doc.id,
@@ -146,13 +146,15 @@ def test_account_wipe_removes_orphaned_knowledge_vectors(kb):
 
     assert kb.delete_user_data("wipe-owner") == 1
     assert kb._documents.list(user_id="wipe-owner") == []
-    assert kb._vectors.search([1.0, 0.0], top_k=10, user_id="wipe-owner") == []
+    assert store.search([1.0, 0.0], top_k=10, user_id="wipe-owner") == []
 
 
-def test_knowledge_vector_store_never_shares_owned_or_legacy_chunks_across_namespaces(kb):
+def test_knowledge_vector_store_never_shares_owned_or_legacy_chunks_across_namespaces(tmp_path):
     from app.knowledge.models import KnowledgeChunk
+    from app.knowledge.vector_store import LocalVectorStore
 
-    kb._vectors.add_chunks([
+    store = LocalVectorStore(tmp_path / "vectors.json")
+    store.add_chunks([
         KnowledgeChunk(
             document_id="owner-doc",
             text="owner only secret fragment",
@@ -167,15 +169,20 @@ def test_knowledge_vector_store_never_shares_owned_or_legacy_chunks_across_names
         ),
     ])
 
-    assert kb._vectors.search([1.0, 0.0], top_k=5, user_id=None) == []
-    assert kb._vectors.search([0.0, 1.0], top_k=5, user_id="owner-a") == []
-    assert len(kb._vectors.search([1.0, 0.0], top_k=5, user_id="owner-a")) == 1
-    assert len(kb._vectors.search([0.0, 1.0], top_k=5, user_id=None)) == 1
+    assert store.search([1.0, 0.0], top_k=5, user_id=None) == []
+    assert store.search([0.0, 1.0], top_k=5, user_id="owner-a") == []
+    assert len(store.search([1.0, 0.0], top_k=5, user_id="owner-a")) == 1
+    assert len(store.search([0.0, 1.0], top_k=5, user_id=None)) == 1
 
 
-def test_knowledge_document_store_exact_owner_scope(kb):
+def test_knowledge_document_store_exact_owner_scope(tmp_path):
     from app.knowledge.models import KnowledgeDocument, KnowledgeSourceType
+    from app.knowledge.document_store import DocumentStore
+    from app.knowledge.knowledge_base import KnowledgeBase
     from app.models.errors import KnowledgeDocumentNotFoundError
+
+    documents = DocumentStore(tmp_path / "documents.json")
+    kb = KnowledgeBase(None, None, None, documents, None)
 
     owned = KnowledgeDocument(
         filename="owned.txt",
@@ -193,8 +200,8 @@ def test_knowledge_document_store_exact_owner_scope(kb):
         size_bytes=6,
         user_id=None,
     )
-    kb._documents.save(owned)
-    kb._documents.save(legacy)
+    documents.save(owned)
+    documents.save(legacy)
 
     assert [doc.id for doc in kb.list_documents(user_id=None)] == [legacy.id]
     assert [doc.id for doc in kb.list_documents(user_id="owner-a")] == [owned.id]
