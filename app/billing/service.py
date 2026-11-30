@@ -145,9 +145,11 @@ class BillingService:
         if not self._provider.configured:
             raise BillingNotConfiguredError()
 
-        customer = self._ensure_customer(user)
+        # Validate all client-controlled redirects before creating provider-side
+        # customer/session state.
         success = self._validated_return_url(success_url, "/pricing?checkout=success")
         cancel = self._validated_return_url(cancel_url, "/pricing?checkout=cancel")
+        customer = self._ensure_customer(user)
         session = self._provider.create_checkout_session(
             customer_id=customer.provider_customer_id,
             plan=plan,
@@ -166,8 +168,8 @@ class BillingService:
     def create_portal(self, user: UserRecord, *, return_url: str | None = None) -> dict:
         if not self._provider.configured:
             raise BillingNotConfiguredError()
-        customer = self._ensure_customer(user)
         url = self._validated_return_url(return_url, "/?settings=billing")
+        customer = self._ensure_customer(user)
         session = self._provider.create_portal_session(
             customer_id=customer.provider_customer_id,
             return_url=url,
