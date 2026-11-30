@@ -50,9 +50,11 @@ def _visible(
     are **not** shared across users in cloud mode — null owner is visible only
     when the caller also has no user_id, e.g. single-user desktop).
     """
-    if user_id is not None:
-        if chunk.user_id != user_id:
-            return False
+    # Exact ownership applies in both directions: anonymous/local callers
+    # see only legacy ownerless chunks, while authenticated callers see only
+    # chunks stamped with their own user ID.
+    if chunk.user_id != user_id:
+        return False
     if chunk.project_id is not None and chunk.project_id != project_id:
         return False
     if chunk.conversation_id is not None and chunk.conversation_id != conversation_id:
