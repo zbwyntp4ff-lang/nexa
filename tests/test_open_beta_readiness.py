@@ -34,6 +34,8 @@ def _public_beta_env(monkeypatch, **extra: str) -> Settings:
     monkeypatch.setenv("AUTH_SKIP_EMAIL_VERIFICATION", "false")
     monkeypatch.setenv("AUTH_COOKIE_SECURE", "true")
     monkeypatch.setenv("AUTH_SINGLE_USER", "false")
+    monkeypatch.setenv("AUTH_BOOTSTRAP_FIRST_OWNER", "false")
+    monkeypatch.setenv("AUTH_OWNER_EMAILS", "owner@nexa.example")
     monkeypatch.setenv("MEMORY_BACKEND", "sql")
     monkeypatch.setenv("AUTH_PUBLIC_BASE_URL", "https://beta.nexa.example")
     monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://beta.nexa.example")

@@ -131,6 +131,28 @@ class AuthStore:
             self._flush()
         return user
 
+    def create_user(self, user: UserRecord, *, single_user: bool = False) -> str | None:
+        """Atomically create a user while enforcing email/username uniqueness.
+
+        Returns email_exists, username_exists, or registration_closed when a
+        concurrent request already claimed the identifier or registration has
+        closed. None means the user was persisted.
+        """
+        with self._lock:
+            if user.email.lower() in self._by_email:
+                return "email_exists"
+            if user.username.lower() in self._by_username:
+                return "username_exists"
+            if single_user and self._users:
+                return "registration_closed"
+            self._users[user.id] = user
+            self._by_email[user.email.lower()] = user.id
+            self._by_username[user.username.lower()] = user.id
+            if user.oauth_provider and user.oauth_subject:
+                self._by_oauth[f"{user.oauth_provider}:{user.oauth_subject}"] = user.id
+            self._flush()
+        return None
+
     def delete_user(self, user_id: str) -> bool:
         """Remove the user and related auth artifacts (sessions already revoked separately)."""
         with self._lock:

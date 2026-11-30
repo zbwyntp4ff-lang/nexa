@@ -187,6 +187,24 @@ def _public_cloud_problems(settings: Settings, *, label: str) -> list[str]:
 
         )
 
+    if settings.auth_bootstrap_first_owner:
+
+        problems.append(
+
+            "AUTH_BOOTSTRAP_FIRST_OWNER must be false for public/cloud hosting; "
+
+            "otherwise the first verified registrant can become the global owner"
+
+        )
+
+    if not settings.auth_owner_emails:
+
+        problems.append(
+
+            "AUTH_OWNER_EMAILS must contain an explicit owner allow-list for public/cloud hosting"
+
+        )
+
     provider = (settings.ai_provider or "").strip().lower()
 
     if provider == "mock":

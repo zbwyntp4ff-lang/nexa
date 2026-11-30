@@ -85,6 +85,8 @@ def test_durable_production_ok_when_hardened(monkeypatch):
         AUTH_PUBLIC_BASE_URL="https://app.example.com",
         CORS_ALLOWED_ORIGINS="https://app.example.com",
         MEMORY_BACKEND="sql",
+        AUTH_BOOTSTRAP_FIRST_OWNER=False,
+        AUTH_OWNER_EMAILS="owner@example.com",
         WORKFLOWS_ENABLED=False,
         EMAIL_PROVIDER="smtp",
         SMTP_HOST="smtp.example.com",
@@ -139,6 +141,29 @@ def test_workflows_disabled_returns_503(tmp_path, monkeypatch: pytest.MonkeyPatc
         body.get("message") or body.get("detail") or ""
     ).lower()
     get_settings.cache_clear()
+
+
+def test_public_cloud_rejects_first_registrant_owner_bootstrap():
+    s = _settings(
+        environment="production",
+        NEXA_STORAGE_MODE="persistent",
+        AUTH_SKIP_EMAIL_VERIFICATION=False,
+        AUTH_COOKIE_SECURE=True,
+        TOKENS_ENFORCE=True,
+        AI_PROVIDER="openai",
+        AUTH_PUBLIC_BASE_URL="https://app.example.com",
+        CORS_ALLOWED_ORIGINS="https://app.example.com",
+        MEMORY_BACKEND="sql",
+        TRUSTED_EDGE_RATE_LIMIT_ENABLED=True,
+        EMAIL_PROVIDER="smtp",
+        SMTP_HOST="smtp.example.com",
+        EMAIL_FROM="noreply@example.com",
+        AUTH_BOOTSTRAP_FIRST_OWNER=True,
+        AUTH_OWNER_EMAILS="",
+    )
+    problems = validate_production_settings(s)
+    assert any("AUTH_BOOTSTRAP_FIRST_OWNER" in p for p in problems)
+    assert any("AUTH_OWNER_EMAILS" in p for p in problems)
 
 
 def test_public_beta_requires_strong_guest_quota_hmac_key():

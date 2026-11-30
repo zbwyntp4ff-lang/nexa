@@ -210,19 +210,20 @@ class AuthService:
         return None
 
     def _maybe_bootstrap_owner(self, user: UserRecord) -> UserRecord:
-        """First verified account becomes owner when no owners exist yet.
+        """Promote only an allow-listed account, or bootstrap the first owner locally.
 
-        Public/main builds can set AUTH_BOOTSTRAP_FIRST_OWNER=false and/or
-        AUTH_OWNER_EMAILS so only your accounts keep the Developer button.
+        Public/cloud deployments should disable bootstrap and configure
+        AUTH_OWNER_EMAILS so an arbitrary first registrant cannot become owner.
         """
-        if not self._bootstrap_first_owner:
-            return user
+        # An explicit owner allow-list takes precedence over first-user
+        # bootstrap and must work even when bootstrap is disabled in production.
         if self._owner_emails:
-            # Explicit allow-list mode: do not auto-promote.
             if user.email.lower() in self._owner_emails and not user.is_owner:
                 user.is_owner = True
                 user.updated_at = utcnow()
                 self._store.save_user(user)
+            return user
+        if not self._bootstrap_first_owner:
             return user
         if user.is_owner:
             return user
@@ -295,7 +296,13 @@ class AuthService:
             created_at=now,
             updated_at=now,
         )
-        self._store.save_user(user)
+        creation_error = self._store.create_user(user, single_user=self._single_user)
+        if creation_error == "email_exists":
+            raise EmailAlreadyRegisteredError()
+        if creation_error == "username_exists":
+            raise UsernameTakenError()
+        if creation_error == "registration_closed":
+            raise RegistrationClosedError()
         if auto_verify:
             user = self._maybe_bootstrap_owner(user)
             return {

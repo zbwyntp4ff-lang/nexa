@@ -8,6 +8,7 @@ from urllib.parse import quote, urlparse
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_auth_service
@@ -105,8 +106,9 @@ async def register(
     from app.auth.rate_limit import register_ip_limiter
 
     ip = request.client.host if request.client else "unknown"
-    register_ip_limiter.check(f"reg:{ip}")
-    result = auth.register(
+    register_ip_limiter.check(f"reg:{ip}", max_calls=get_settings().register_rate_limit_per_hour)
+    result = await run_in_threadpool(
+        auth.register,
         first_name=body.first_name,
         last_name=body.last_name,
         username=body.username,
@@ -119,7 +121,8 @@ async def register(
     )
     # Single-user owner setup: activate session immediately (no email code).
     if result.get("ready"):
-        login = auth.login(
+        login = await run_in_threadpool(
+            auth.login,
             email=body.email,
             password=body.password,
             user_agent=request.headers.get("user-agent"),
@@ -150,7 +153,7 @@ async def verify_email(
     body: VerifyEmailRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> VerifyEmailResponse:
-    result = auth.verify_email(email=body.email, code=body.code)
+    result = await run_in_threadpool(auth.verify_email, email=body.email, code=body.code)
     return VerifyEmailResponse(user=UserPublic(**result["user"]))
 
 
@@ -159,7 +162,7 @@ async def resend_code(
     body: ResendCodeRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> ResendCodeResponse:
-    result = auth.resend_verification(email=body.email)
+    result = await run_in_threadpool(auth.resend_verification, email=body.email)
     return ResendCodeResponse(
         email=body.email,
         sent=True,
@@ -182,7 +185,8 @@ async def login(
     client_ip = request.client.host if request.client else "unknown"
     login_ip_limiter.check(f"login:ip:{client_ip}")
     login_account_limiter.check(f"login:account:{body.email.strip().lower()}")
-    result = auth.login(
+    result = await run_in_threadpool(
+        auth.login,
         email=body.email,
         password=body.password,
         user_agent=request.headers.get("user-agent"),
@@ -203,7 +207,7 @@ async def logout(
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> MessageResponse:
     token = _extract_token(request, credentials)
-    auth.logout(token)
+    await run_in_threadpool(auth.logout, token)
     _clear_session_cookie(response)
     return MessageResponse(message="Signed out.")
 
@@ -282,7 +286,7 @@ async def forgot_password(
     body: ForgotPasswordRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> MessageResponse:
-    result = auth.request_password_reset(email=body.email)
+    result = await run_in_threadpool(auth.request_password_reset, email=body.email)
     return MessageResponse(
         message="If an account exists for that email, a reset code has been sent.",
         email=body.email,
@@ -297,7 +301,8 @@ async def reset_password(
     body: ResetPasswordRequest,
     auth: Annotated[AuthService, Depends(get_auth_service)],
 ) -> MessageResponse:
-    auth.reset_password(
+    await run_in_threadpool(
+        auth.reset_password,
         email=body.email,
         code=body.code,
         password=body.password,
