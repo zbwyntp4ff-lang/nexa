@@ -65,9 +65,9 @@ services:
         value: "false"
       - key: AGENT_MAX_PARALLEL_PER_USER
         value: "2"
-      - key: API_RATE_LIMIT_PER_MINUTE:
+      - key: API_RATE_LIMIT_PER_MINUTE
         value: "150"
-      - key: REGISTER_RATE_LIMIT_PER_HOUR:
+      - key: REGISTER_RATE_LIMIT_PER_HOUR
         value: "150"
       - key: FREE_TIER_MODE
         value: "false"
