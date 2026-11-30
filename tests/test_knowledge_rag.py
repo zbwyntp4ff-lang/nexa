@@ -171,3 +171,35 @@ def test_knowledge_vector_store_never_shares_owned_or_legacy_chunks_across_names
     assert kb._vectors.search([0.0, 1.0], top_k=5, user_id="owner-a") == []
     assert len(kb._vectors.search([1.0, 0.0], top_k=5, user_id="owner-a")) == 1
     assert len(kb._vectors.search([0.0, 1.0], top_k=5, user_id=None)) == 1
+
+
+def test_knowledge_document_store_exact_owner_scope(kb):
+    from app.knowledge.models import KnowledgeDocument, KnowledgeSourceType
+    from app.models.errors import KnowledgeDocumentNotFoundError
+
+    owned = KnowledgeDocument(
+        filename="owned.txt",
+        source_type=KnowledgeSourceType.NOTE,
+        source="owned",
+        format="txt",
+        size_bytes=5,
+        user_id="owner-a",
+    )
+    legacy = KnowledgeDocument(
+        filename="legacy.txt",
+        source_type=KnowledgeSourceType.NOTE,
+        source="legacy",
+        format="txt",
+        size_bytes=6,
+        user_id=None,
+    )
+    kb._documents.save(owned)
+    kb._documents.save(legacy)
+
+    assert [doc.id for doc in kb.list_documents(user_id=None)] == [legacy.id]
+    assert [doc.id for doc in kb.list_documents(user_id="owner-a")] == [owned.id]
+    with pytest.raises(KnowledgeDocumentNotFoundError):
+        kb.get_document(owned.id, user_id=None)
+    with pytest.raises(KnowledgeDocumentNotFoundError):
+        kb.get_document(legacy.id, user_id="owner-a")
+    assert kb.get_document(owned.id, user_id="owner-a").id == owned.id
