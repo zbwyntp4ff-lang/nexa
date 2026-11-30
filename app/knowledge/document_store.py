@@ -67,8 +67,9 @@ class DocumentStore:
     ) -> list[KnowledgeDocument]:
         with self._lock:
             docs = [doc.model_copy(deep=True) for doc in self._documents.values()]
-        if user_id is not None:
-            docs = [d for d in docs if d.user_id == user_id]
+        # Exact owner scoping also applies to anonymous/local callers:
+        # they may see only ownerless legacy documents, never another account's.
+        docs = [d for d in docs if d.user_id == user_id]
         if project_id is not None:
             docs = [d for d in docs if d.project_id == project_id]
         return sorted(docs, key=lambda d: d.created_at, reverse=True)
