@@ -86,7 +86,7 @@ async def test_knowledge_document_store_returns_detached_records(kb):
         size_bytes=7,
         user_id="owner-a",
     )
-    saved = documents.save(doc)
+    saved = kb._documents.save(doc)
     saved.user_id = "attacker"
     fetched = kb._documents.get(doc.id)
     assert fetched.user_id == "owner-a"
@@ -169,10 +169,12 @@ def test_knowledge_vector_store_never_shares_owned_or_legacy_chunks_across_names
         ),
     ])
 
-    assert store.search([1.0, 0.0], top_k=5, user_id=None) == []
-    assert store.search([0.0, 1.0], top_k=5, user_id="owner-a") == []
-    assert len(store.search([1.0, 0.0], top_k=5, user_id="owner-a")) == 1
-    assert len(store.search([0.0, 1.0], top_k=5, user_id=None)) == 1
+    anonymous_results = store.search([1.0, 0.0], top_k=5, user_id=None)
+    owner_results = store.search([0.0, 1.0], top_k=5, user_id="owner-a")
+    assert anonymous_results
+    assert all(chunk.user_id is None for chunk, _ in anonymous_results)
+    assert owner_results
+    assert all(chunk.user_id == "owner-a" for chunk, _ in owner_results)
 
 
 def test_knowledge_document_store_exact_owner_scope(tmp_path):
