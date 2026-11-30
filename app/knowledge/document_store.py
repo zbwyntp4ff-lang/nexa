@@ -5,6 +5,8 @@ records (never full text), mirroring :class:`app.memory.store.LocalMemoryStore`.
 """
 from __future__ import annotations
 import json
+import os
+import tempfile
 import threading
 from pathlib import Path
 from app.knowledge.models import KnowledgeDocument
@@ -33,7 +35,22 @@ class DocumentStore:
     def _flush(self) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"documents": [doc.model_dump(mode="json") for doc in self._documents.values()]}
-        self._path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=f".{self._path.name}.", suffix=".tmp", dir=self._path.parent
+        )
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(encoded)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, self._path)
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except FileNotFoundError:
+                pass
+            raise
     def save(self, document: KnowledgeDocument) -> KnowledgeDocument:
         with self._lock:
             stored = document.model_copy(deep=True)
