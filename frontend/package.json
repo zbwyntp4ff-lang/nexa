@@ -56,7 +56,7 @@
     "tailwindcss": "^4",
     "typescript": "^7",
     "vitest": "^5.1.1",
-    "shadcn": "^4.19.0"
+    "shadcn": "^4.23.1"
   },
   "build": {
     "appId": "ai.nexa.desktop",
