@@ -48,14 +48,15 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.1.0",
     "electron": "45.3.3",
-    "electron-builder": "26.18.0",
+    "electron-builder": "25.1.8",
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",
     "png-to-ico": "^3.0.2",
     "tailwindcss": "^4",
     "typescript": "^7",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "shadcn": "4.23.1"
   },
   "build": {
     "appId": "ai.nexa.desktop",
