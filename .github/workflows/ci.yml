@@ -143,7 +143,9 @@ jobs:
       - name: Verify clean install
         run: npm ci
       - name: Capture full dependency audit
-        run: npm audit --json > npm-audit-after-refresh.json || true
+        timeout-minutes: 4
+        run: |
+          npm_config_fetch_timeout=30000 npm_config_fetch_retries=1 npm audit --json > npm-audit-after-refresh.json || true
       - name: Electron IPC tests
         run: npx vitest run electron/__tests__
       - name: Frontend unit tests
