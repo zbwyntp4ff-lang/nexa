@@ -125,3 +125,42 @@ jobs:
         env:
           CI: "true"
         run: npm run e2e
+
+  npm-audit-lock-refresh:
+    if: github.event_name == 'pull_request' && github.head_ref == 'security/npm-audit-lock-refresh'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.5"
+      - name: Regenerate lockfile from declared safe dependency versions
+        run: npm update --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Verify clean install
+        run: npm ci
+      - name: Capture full dependency audit
+        run: npm audit --json > npm-audit-after-refresh.json || true
+      - name: Electron IPC tests
+        run: npx vitest run electron/__tests__
+      - name: Frontend unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Upload refreshed lockfile and audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nexa-audit-refresh-candidate
+          path: |
+            frontend/package.json
+            frontend/package-lock.json
+            frontend/npm-audit-after-refresh.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Enforce zero vulnerabilities
+        run: |
+          node -e "const a=require('./npm-audit-after-refresh.json'); const v=a.metadata?.vulnerabilities || {}; const total=v.total ?? Object.values(v).reduce((s,n)=>s+(typeof n==='number'?n:0),0); console.log('Full npm audit vulnerability total:', total); if (total !== 0) process.exit(1)"
