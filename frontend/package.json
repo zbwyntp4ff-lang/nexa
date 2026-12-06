@@ -48,15 +48,14 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.1.0",
     "electron": "45.3.3",
-    "electron-builder": "26.18.1",
+    "electron-builder": "26.18.0",
     "eslint": "^10",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",
     "png-to-ico": "^3.0.2",
     "tailwindcss": "^4",
     "typescript": "^7",
-    "vitest": "^5.1.1",
-    "shadcn": "4.23.1"
+    "vitest": "^5.1.1"
   },
   "build": {
     "appId": "ai.nexa.desktop",
@@ -130,8 +129,8 @@
     "electron@45.3.3": true
   },
   "overrides": {
-    "minimatch@>=7": "11.0.8",
-    "cross-spawn": "7.1.0",
+    "minimatch@>=7": "11.0.10",
+    "cross-spawn": "7.1.1",
     "tar": "8.0.2"
   }
 }
