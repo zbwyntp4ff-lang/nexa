@@ -132,6 +132,7 @@
   "overrides": {
     "minimatch@>=7": "11.0.10",
     "cross-spawn": "7.1.1",
-    "tar": "8.0.2"
+    "tar": "8.0.2",
+    "glob": "14.0.6"
   }
 }
