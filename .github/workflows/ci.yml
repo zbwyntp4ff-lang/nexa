@@ -128,6 +128,8 @@ jobs:
 
   npm-audit-lock-refresh:
     if: github.event_name == 'pull_request' && github.head_ref == 'security/npm-audit-lock-refresh'
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -174,4 +176,17 @@ jobs:
           retention-days: 7
       - name: Enforce zero vulnerabilities
         run: |
+
+      - name: Commit verified dependency manifest, lockfile, and CSS
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json src/app/globals.css
+          if git diff --cached --quiet; then
+            echo "No candidate changes to commit."
+          else
+            git commit -m "security: commit verified frontend dependency lockfile"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
           node -e "const a=require('./npm-audit-after-refresh.json'); const v=a.metadata?.vulnerabilities || {}; const total=v.total ?? Object.values(v).reduce((s,n)=>s+(typeof n==='number'?n:0),0); console.log('Full npm audit vulnerability total:', total); if (total !== 0) process.exit(1)"
