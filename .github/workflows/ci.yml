@@ -176,7 +176,7 @@ jobs:
           retention-days: 7
       - name: Enforce zero vulnerabilities
         run: |
-
+          node -e "const a=require('./npm-audit-after-refresh.json'); const v=a.metadata?.vulnerabilities || {}; const total=v.total ?? Object.values(v).reduce((s,n)=>s+(typeof n==='number'?n:0),0); console.log('Full npm audit vulnerability total:', total); if (total !== 0) process.exit(1)"
       - name: Commit verified dependency manifest, lockfile, and CSS
         if: success()
         run: |
@@ -189,4 +189,3 @@ jobs:
             git commit -m "security: commit verified frontend dependency lockfile"
             git push origin "HEAD:${GITHUB_HEAD_REF}"
           fi
-          node -e "const a=require('./npm-audit-after-refresh.json'); const v=a.metadata?.vulnerabilities || {}; const total=v.total ?? Object.values(v).reduce((s,n)=>s+(typeof n==='number'?n:0),0); console.log('Full npm audit vulnerability total:', total); if (total !== 0) process.exit(1)"
