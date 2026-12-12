@@ -182,10 +182,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json src/app/globals.css
-          if git diff --cached --quiet; then
+          git diff -- package.json package-lock.json src/app/globals.css > /tmp/nexa-audit-candidate.patch
+          if [ ! -s /tmp/nexa-audit-candidate.patch ]; then
             echo "No candidate changes to commit."
-          else
-            git commit -m "security: commit verified frontend dependency lockfile"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
+            exit 0
           fi
+          git fetch origin "${GITHUB_HEAD_REF}"
+          git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
+          git apply /tmp/nexa-audit-candidate.patch
+          git add package.json package-lock.json src/app/globals.css
+          git commit -m "security: commit verified frontend dependency lockfile"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
