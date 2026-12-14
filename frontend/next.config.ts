@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
-// Only the Electron desktop packaging step (Part 8.5) sets this. Normal
-// `next dev`/`next build`/`next start` (used by the web preview) are
-// completely unaffected - this app has no Route Handlers, middleware, or
-// server actions, so a static export is a safe, purely additive target.
+// Electron and Capacitor iOS builds use a static export. Normal web
+// development/production builds keep the existing Next.js server behavior.
+// This app has no Route Handlers, middleware, or server actions.
 const isElectronBuild = process.env.NEXA_TARGET === "electron";
+const isIosBuild = process.env.NEXA_TARGET === "ios";
+const isStaticNativeBuild = isElectronBuild || isIosBuild;
 // Same-origin API proxy for public tunnels / reverse proxies. Browser calls
 // `/api/*` on the UI origin; Next forwards to the local FastAPI process.
 // Disabled for Electron static export (no Next server).
@@ -24,7 +25,7 @@ const nextConfig: NextConfig = {
     "0.0.0.0",
     "*.trycloudflare.com",
   ],
-  ...(isElectronBuild
+  ...(isStaticNativeBuild
     ? {
         output: "export",
         images: { unoptimized: true },

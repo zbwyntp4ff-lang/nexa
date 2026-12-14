@@ -15,7 +15,12 @@
     "electron:build": "node scripts/electron-build.js",
     "dist:electron:icons": "node build/generate-icons.js",
     "dist:electron:linux": "npm run dist:electron:icons && npm run electron:build && electron-builder --linux AppImage",
-    "dist:electron:win": "npm run dist:electron:icons && npm run electron:build && electron-builder --win nsis portable"
+    "dist:electron:win": "npm run dist:electron:icons && npm run electron:build && electron-builder --win nsis portable",
+    "ios:install": "npm install --save-exact @capacitor/core@8.7.1 @capacitor/ios@8.7.1 && npm install --save-dev --save-exact @capacitor/cli@8.7.1",
+    "ios:web-build": "node scripts/ios-build.js",
+    "ios:add": "cap add ios",
+    "ios:sync": "cap sync ios",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

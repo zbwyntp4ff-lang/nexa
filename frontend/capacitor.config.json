@@ -1,0 +1,9 @@
+{
+  "appId": "ai.nexa.app",
+  "appName": "NEXA",
+  "webDir": "out",
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#141420"
+  }
+}
