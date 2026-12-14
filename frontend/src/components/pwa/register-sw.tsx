@@ -5,6 +5,9 @@ import * as React from "react";
 export function RegisterServiceWorker() {
   React.useEffect(() => {
     if (typeof window === "undefined") return;
+    // Native Capacitor builds manage their own app assets; do not let the PWA
+    // service worker cache or intercept requests inside the iOS WebView.
+    if (window.location.protocol === "capacitor:") return;
     if (!("serviceWorker" in navigator)) return;
     // Only on https or localhost (required by browsers).
     const ok =
