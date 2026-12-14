@@ -379,7 +379,9 @@ class Settings(BaseSettings):
             # fixed loopback port - without it listed here, every browser
             # fetch() from the renderer to this API fails CORS and the UI
             # silently sees empty/failed responses (e.g. an empty model list).
-            "http://localhost:48420,http://127.0.0.1:48420"
+            "http://localhost:48420,http://127.0.0.1:48420,"
+            # Capacitor iOS WebView origin for the native app shell.
+            "capacitor://localhost"
         ),
         alias="CORS_ALLOWED_ORIGINS",
     )
