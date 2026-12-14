@@ -185,12 +185,12 @@ jobs:
           cp package.json /tmp/nexa-candidate-package.json
           cp package-lock.json /tmp/nexa-candidate-lock.json
           cp src/app/globals.css /tmp/nexa-candidate-globals.css
-          cd "$GITHUB_WORKSPACE"
-          git fetch origin "${GITHUB_HEAD_REF}"
-          git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
-          cp /tmp/nexa-candidate-package.json frontend/package.json
-          cp /tmp/nexa-candidate-lock.json frontend/package-lock.json
-          cp /tmp/nexa-candidate-globals.css frontend/src/app/globals.css
-          git add frontend/package.json frontend/package-lock.json frontend/src/app/globals.css
+          repo_root="$(git rev-parse --show-toplevel)"
+          git -C "$repo_root" fetch origin "${GITHUB_HEAD_REF}"
+          git -C "$repo_root" checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
+          cp /tmp/nexa-candidate-package.json "$repo_root/frontend/package.json"
+          cp /tmp/nexa-candidate-lock.json "$repo_root/frontend/package-lock.json"
+          cp /tmp/nexa-candidate-globals.css "$repo_root/frontend/src/app/globals.css"
+          git -C "$repo_root" add frontend/package.json frontend/package-lock.json frontend/src/app/globals.css
           git commit -m "security: commit verified frontend dependency lockfile"
           git push origin "HEAD:${GITHUB_HEAD_REF}"
