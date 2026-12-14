@@ -23,7 +23,7 @@ npm run ios:web-build
 
 Replace the placeholder with the real public HTTPS API base URL before building. Do not commit credentials or secrets into this value. The value is embedded in the client bundle, so it must be a public API URL, never an API key.
 
-The export must produce `frontend/out/index.html`.
+The export must produce `frontend/out/index.html`. The install command also updates `frontend/package.json` and `frontend/package-lock.json`; commit both files to the iOS branch and push them before moving to the Mac. This keeps the Capacitor dependency versions reproducible for `npm ci`.
 
 ## Finish on macOS
 
