@@ -1,0 +1,44 @@
+# NEXA · стабилизация 19 декабря 2026
+
+База [e037bd2](https://github.com/zbwyntp4ff-lang/nexa/commit/e037bd2478b0dac5be14e3782780f84b273c12cd). В [CI №652](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47575807045) завершились успешно pytest, frontend-validation и frontend-e2e. В electron-ipc упал полный npm audit. В журнале GitHub 24 замечания, при локальном воспроизведении на Windows 14. Набор записей зависит от даты и дерева пакетов.
+
+## Открытые PR
+
+Сверены состав изменений, head, возможность слияния и результаты GitHub Actions. У всех 17 запусков со статусом failure единственный упавший шаг — Enforce full npm dependency audit. В шести случаях успешная проверка относится к старой базе с конфликтами. Для №119 запуск требует разрешения. Отдельные ветки локально не исполнялись и не сливались.
+
+| PR | Изменение | Head | CI | Решение или проверка |
+|---|---|---|---|---|
+| [#127](https://github.com/zbwyntp4ff-lang/nexa/pull/127) | feat: prepare NEXA for iOS TestFlight with Capacitor | `2b22cb8` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/49424620002) | Capacitor и дополнительные сценарии npm без обновления lock-файла. Отдельно проверить npm ci, экспорт, origin и HTTPS. |
+| [#126](https://github.com/zbwyntp4ff-lang/nexa/pull/126) | shadcn from 4.23.0 to 4.24.1 | `f66cab0` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/48485993074) | CLI shadcn удалён после переноса CSS. Обновление больше не требуется. |
+| [#125](https://github.com/zbwyntp4ff-lang/nexa/pull/125) | lucide-react from 1.75.0 to 1.88.0 | `a0e715a` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/48485930528) | В новом lock уже есть lucide-react 1.91.0. Не откатывать. |
+| [#124](https://github.com/zbwyntp4ff-lang/nexa/pull/124) | @testing-library/user-event from 14.6.12 to 14.6.14 | `039de2c` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/48485834514) | В lock уже 14.6.15. Проверить тесты ввода. |
+| [#123](https://github.com/zbwyntp4ff-lang/nexa/pull/123) | electron from 45.3.3 to 45.6.1 | `49e2ab1` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/48485819474) | Использована более новая 45.8.2 с синхронным обновлением allowScripts. В PR разрешение остаётся для старой версии. |
+| [#122](https://github.com/zbwyntp4ff-lang/nexa/pull/122) | tailwind-merge from 3.7.0 to 3.7.3 | `7c92605` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/48485779589) | 3.7.3 уже в новом lock. Проверить стили чата. |
+| [#121](https://github.com/zbwyntp4ff-lang/nexa/pull/121) | @playwright/test from 1.65.1 to 1.65.2 | `fdbe218` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/48485757106) | В lock уже 1.66.0. Версии браузеров должны соответствовать тестовому пакету. |
+| [#120](https://github.com/zbwyntp4ff-lang/nexa/pull/120) | actions/setup-node from 4.4.0 to 7.2.0 | `0171379` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/48485719579) | Обновляет SHA setup-node в двух workflow. Отдельно проверить Windows и Linux после обновления. |
+| [#119](https://github.com/zbwyntp4ff-lang/nexa/pull/119) | security: remediate frontend dependency audit findings | `151db8c` | [action_required](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/49394634785) | Взяты три файла фронтенда, добавлено исправление semver. Исключено задание с contents: write и автоматическим коммитом. |
+| [#113](https://github.com/zbwyntp4ff-lang/nexa/pull/113) | reportlab from 5.1.0 to 5.1.2 | `531bfd9` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048815770) | Проверить создание PDF и кириллицу перед обновлением. |
+| [#112](https://github.com/zbwyntp4ff-lang/nexa/pull/112) | @types/react from 19.3.0 to 19.3.3 | `7a2c0c4` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048802618) | В lock уже 19.3.4. Проверить TypeScript. |
+| [#111](https://github.com/zbwyntp4ff-lang/nexa/pull/111) | eslint from 10.15.0 to 10.16.0 | `2079bd3` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048781121) | В lock уже 10.17.0. Остаются предупреждения peerDependencies ESLint. |
+| [#110](https://github.com/zbwyntp4ff-lang/nexa/pull/110) | pypdf from 6.21.4 to 7.2.0 | `98048d6` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048776989) | Мажорная версия. Проверить извлечение текста и обработку повреждённых PDF. |
+| [#109](https://github.com/zbwyntp4ff-lang/nexa/pull/109) | openai from 3.55.1 to 3.60.0 | `ae5f9fb` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048768344) | Применён точный pin 3.60.0. Проверить адаптеры и потоковые ответы без платных вызовов. |
+| [#108](https://github.com/zbwyntp4ff-lang/nexa/pull/108) | sharp from 0.35.5 to 0.35.6 | `13d3604` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048765013) | 0.35.6 уже в lock. Проверить преобразование иконок Windows. |
+| [#107](https://github.com/zbwyntp4ff-lang/nexa/pull/107) | uvicorn from 0.34.0 to 0.55.0 | `ef7b5c1` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048752395) | Отдельно проверить запуск и остановку Uvicorn из Electron. |
+| [#106](https://github.com/zbwyntp4ff-lang/nexa/pull/106) | httpx from 0.28.1 to 0.29.0 | `dc75bbf` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048744520) | Проверить HTTP-транспорт и потоковые ответы обоих SDK перед обновлением. |
+| [#105](https://github.com/zbwyntp4ff-lang/nexa/pull/105) | anthropic from 0.42.0 to 2.14.0 | `566000d` | [failure](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/47048735223) | Переход 0.x → 2.x. Отдельный этап с тестами клиента, таймаутов и событий потока. |
+| [#80](https://github.com/zbwyntp4ff-lang/nexa/pull/80) | stripe from 17.0.0 to 17.1.0 | `5fbd053` | [success](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/45766997850) · конфликт | Перенести только версию SDK и прогнать тесты платежей в изоляции. |
+| [#78](https://github.com/zbwyntp4ff-lang/nexa/pull/78) | @testing-library/jest-dom from 7.0.1 to 8.0.0 | `e9e05e1` | [success](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/45766983694) · конфликт | Мажорное обновление тестовой библиотеки. Пересоздать lock на новой базе и проверить матчеры. |
+| [#76](https://github.com/zbwyntp4ff-lang/nexa/pull/76) | fastapi from 0.163.1 to 0.165.0 | `cc69670` | [success](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/45766968959) · конфликт | Проверить совместимость со Starlette и тестовым клиентом на новом наборе зависимостей. |
+| [#73](https://github.com/zbwyntp4ff-lang/nexa/pull/73) | pydantic from 2.14.3 to 2.14.4 | `45dc263` | [success](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/45766945978) · конфликт | Обновлять вместе с проверкой валидации и сериализации моделей. |
+| [#72](https://github.com/zbwyntp4ff-lang/nexa/pull/72) | pydantic-settings from 2.7.1 to 2.16.3 | `95373f0` | [success](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/45766938920) · конфликт | Проверить alias, env и изоляцию настроек в тестах. |
+| [#29](https://github.com/zbwyntp4ff-lang/nexa/pull/29) | Add HEXA 4.5 server-backed model integration | `3fee1a3` | [success](https://github.com/zbwyntp4ff-lang/nexa/actions/runs/44517879462) · конфликт | Черновик, 21 файл. В main уже есть hexa_provider.py. Сверить отличия провайдера, знаний и тестов отдельно. |
+
+## Проверка первого этапа на Windows
+
+- Node 24.19.0, Python 3.12.10. В CI используется Node 22.23.5 на Ubuntu. Новый запуск GitHub Actions для этой ветки не выполнялся.
+- Полный и production npm audit вернули 0. pip-audit проверил 53 пакета без известных замечаний. Проверки CI с правом только на чтение сохранены.
+- После обновления glob проверяющий воспроизвёл зависание обхода файлов ASAR 3.4.1. С ASAR 4.3.4 обход package.json и создание архива завершаются. Старый rimraf 2 остаётся в цепочке Squirrel через temp. Перед использованием Squirrel нужно проверить удаление по шаблонам. Для Windows здесь проверена сборка win-unpacked.
+- Чистая установка зависимостей без скриптов выполнена перед заменой ASAR. После замены выполнены npm install, npm ci --dry-run, аудит, упаковка и проверка запуска. Установщик NSIS и цифровая подпись локально не проверялись.
+- Vitest прошёл 141 тест. Собраны Next.js и статический клиент Electron. Playwright прошёл 8 тестов, включая WebKit на профиле iPad и декодирование аватара в Chromium. Проверено совпадение SHA-256 исходного PNG и файла из установленной оболочки.
+- В pytest с окружением CI было 5 сбоев. Обнаружение локальной Ollama влияло на два теста вложений, DNS влиял на два теста браузера, неверные имена настроек базы знаний оставляли данные между прогонами. Тесты изолированы без изменения защитных проверок приложения. Повторный запуск дал 507 успешных, 8 пропущенных, один сетевой тест исключён.
+- Платные API не вызывались. Публикации и развёртывания сервера не было.

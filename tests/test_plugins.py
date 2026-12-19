@@ -287,6 +287,7 @@ async def test_playwright_plugin_refuses_remote_backend(monkeypatch):
             granted_permissions=frozenset({"browser.navigate"}),
         )
         with pytest.raises(PluginUnavailableError, match="not marked as a local desktop"):
-            await adapter.execute("open", {"url": "https://example.com"}, ctx)
+            # Reach the locality check without consulting the machine's DNS.
+            await adapter.execute("open", {"url": "https://93.184.216.34"}, ctx)
     finally:
         clear_locality_cache()

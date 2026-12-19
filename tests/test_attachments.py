@@ -345,7 +345,17 @@ def _core_settings(**overrides) -> Settings:
     defaults = dict(AI_PROVIDER="mock", MAX_MESSAGE_LENGTH=4000, REQUEST_TIMEOUT_SECONDS=5.0)
     defaults.update(overrides)
     return Settings(**defaults)
-async def test_chat_with_document_attachment_injects_context(tmp_path):
+@pytest.fixture
+def mock_only_catalog(monkeypatch):
+    # Document routing uses automatic discovery even with a manual selection.
+    # The scripted registry in these tests has no local Ollama provider.
+    async def no_local_models(base_url):
+        return []
+
+    monkeypatch.setattr("app.providers.ollama_provider.fetch_installed_models", no_local_models)
+
+
+async def test_chat_with_document_attachment_injects_context(tmp_path, mock_only_catalog):
     manager = _manager(tmp_path)
     doc = await manager.upload("notes.txt", b"The secret ingredient is basil.")
     captured = _ScriptedProvider("mock", "nexa-mock-1", text="Basil is the answer.")
@@ -439,7 +449,7 @@ async def test_agent_combines_tool_result_with_document_context():
     assert result.success
     assert result.final_answer == "Basil, per your notes and the web."
     assert result.provider == "mock"
-async def test_workflow_with_document_attachment_reaches_research_agent(tmp_path):
+async def test_workflow_with_document_attachment_reaches_research_agent(tmp_path, mock_only_catalog):
     manager = _manager(tmp_path)
     doc = await manager.upload("notes.txt", b"The launch date is confidential: March 3rd.")
     scripted = _ScriptedProvider("mock", "nexa-mock-1", text="The launch date is March 3rd, per your document and the web.")

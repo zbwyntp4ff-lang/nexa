@@ -46,7 +46,7 @@
 | Production npm audit (`npm audit --omit=dev`) | Успешно в CI |
 | Docker image build + smoke (health, UI, processes, SIGTERM) | PR #5 и follow-up hardening: успешно |
 
-Picomatch: в lockfile присутствуют версии 2.3.2 и 4.0.7 как транзитивные зависимости инструментов разработки. GitHub Advisory Database отозвала GHSA-fc5q-39xc-vjpf 18 ноября 2026 года; advisory указывал affected versions до 4.0.7 и не указывал исправленную версию. Поэтому принудительно подменять пакет несуществующей «исправленной» версией или downgrade зависимостей нельзя. Последний npm audit JSON в CI не содержал записей об уязвимостях; production-only audit также проходит. В CI добавлен блокирующий полный `npm audit`, чтобы будущие подтверждённые уязвимости не оставались только в отчёте. Прямой `shadcn` остаётся в devDependencies. Источник: https://github.com/advisories/ghsa-fc5q-39xc-vjpf.
+Picomatch: в lockfile присутствуют версии 2.3.2 и 4.0.7 как транзитивные зависимости инструментов разработки. GitHub Advisory Database отозвала GHSA-fc5q-39xc-vjpf 18 ноября 2026 года; advisory указывал affected versions до 4.0.7 и не указывал исправленную версию. Поэтому принудительно подменять пакет несуществующей «исправленной» версией или downgrade зависимостей нельзя. Последний npm audit JSON в CI не содержал записей об уязвимостях; production-only audit также проходит. В CI добавлен блокирующий полный `npm audit`, чтобы будущие подтверждённые уязвимости не оставались только в отчёте. На момент аудита `shadcn` входил в devDependencies. [19 декабря](STABILIZATION_2026-12-19.md) CLI удалён, стили перенесены в globals.css. Источник: https://github.com/advisories/ghsa-fc5q-39xc-vjpf.
 
 ## Оставшиеся блокеры публичной беты
 

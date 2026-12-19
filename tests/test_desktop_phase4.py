@@ -140,10 +140,10 @@ async def test_browser_confirm_for_submit_click(tmp_path):
 
     tool = BrowserTool(tmp_path)
     # Even before playwright launch — confirmation gate fires first for significant selectors.
-    # Use a public URL shape; confirm gate runs after URL validate — example.com is fine.
+    # A public IP literal passes URL validation without relying on DNS.
     result = await tool.execute(
         action="click",
-        url="https://example.com",
+        url="https://93.184.216.34",
         selector="button[type=submit]",
         confirm=False,
     )
