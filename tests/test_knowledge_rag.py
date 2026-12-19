@@ -8,15 +8,21 @@ from app.knowledge.knowledge_base import build_knowledge_base
 
 
 @pytest.fixture
-def kb(tmp_path):
+def kb_settings(tmp_path):
     settings = Settings(
-        knowledge_store_path=str(tmp_path / "vectors.json"),
-        knowledge_documents_path=str(tmp_path / "docs.json"),
-        agent_workspace_dir=str(tmp_path / "ws"),
-        knowledge_similarity_threshold=0.05,
+        _env_file=None,
+        KNOWLEDGE_STORE_PATH=str(tmp_path / "vectors.json"),
+        KNOWLEDGE_DOCUMENTS_PATH=str(tmp_path / "docs.json"),
+        AGENT_WORKSPACE_DIR=str(tmp_path / "ws"),
+        KNOWLEDGE_SIMILARITY_THRESHOLD=0.05,
     )
     (tmp_path / "ws").mkdir(parents=True, exist_ok=True)
-    return build_knowledge_base(settings)
+    return settings
+
+
+@pytest.fixture
+def kb(kb_settings):
+    return build_knowledge_base(kb_settings)
 
 
 @pytest.mark.asyncio
@@ -47,17 +53,12 @@ async def test_delete_removes_index(kb):
 
 
 @pytest.mark.asyncio
-async def test_restart_persistence(tmp_path):
-    settings = Settings(
-        knowledge_store_path=str(tmp_path / "vectors.json"),
-        knowledge_documents_path=str(tmp_path / "docs.json"),
-        agent_workspace_dir=str(tmp_path / "ws"),
-        knowledge_similarity_threshold=0.05,
-    )
-    (tmp_path / "ws").mkdir(parents=True, exist_ok=True)
-    kb1 = build_knowledge_base(settings)
+async def test_restart_persistence(kb_settings, tmp_path):
+    kb1 = build_knowledge_base(kb_settings)
     await kb1.add_note("persist", "Persistent mango volcano knowledge fragment.")
-    kb2 = build_knowledge_base(settings)
+    assert (tmp_path / "vectors.json").is_file()
+    assert (tmp_path / "docs.json").is_file()
+    kb2 = build_knowledge_base(kb_settings)
     result = kb2.search("mango volcano")
     assert not result.insufficient
     assert any(c.filename == "persist" for c in result.citations)

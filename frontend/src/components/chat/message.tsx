@@ -4,7 +4,6 @@ import { AlertCircle, ExternalLink, FileText, ImageIcon, Loader2 } from "lucide-
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { LogoMark } from "@/components/common/logo";
 import { MarkdownMessage } from "./markdown-message";
 import { MessageActions } from "./message-actions";
 import { ToolResultList } from "./tool-result";
@@ -37,7 +36,13 @@ function MessageComponent({
           <AvatarFallback className="bg-secondary text-secondary-foreground text-xs">{t("chat.you").slice(0, 2)}</AvatarFallback>
         ) : (
           <AvatarFallback className={cn(MODE_GRADIENT[message.mode], "overflow-hidden p-0 text-white")}>
-            <LogoMark className="size-full rounded-full" />
+            {/* Frame the cube in the original 1280 × 511 HEXA banner. */}
+            <span
+              role="img"
+              aria-label="HEXA"
+              className="size-full rounded-full"
+              style={{ background: 'url("/hexa-avatar.png") 38.45% 48.4% / 800% auto no-repeat' }}
+            />
           </AvatarFallback>
         )}
       </Avatar>

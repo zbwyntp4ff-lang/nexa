@@ -113,6 +113,18 @@ test("Open NEXA -> New Chat -> type message -> Send -> receive response", async 
     timeout: 10_000,
   });
   await expect(page.getByRole("button", { name: "Hello, NEXA!", exact: true })).toBeVisible();
+  const avatar = conversation.locator('[data-role="assistant"]').getByRole("img", { name: "HEXA" });
+  await expect(avatar).toBeVisible();
+  await expect(avatar).toHaveCSS("background-image", /hexa-avatar\.png/);
+  const dimensions = await avatar.evaluate(async (element) => {
+    const image = new Image();
+    image.src = getComputedStyle(element).backgroundImage.slice(5, -2);
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
+  expect(dimensions).toEqual([1280, 511]);
+  await expect(conversation.locator('[data-role="user"] [aria-label="HEXA"]')).toHaveCount(0);
+  await avatar.screenshot({ path: test.info().outputPath("hexa-avatar.png") });
 });
 
 test("shows the Thinking status while waiting for a response", async ({ page }) => {
